@@ -9,6 +9,7 @@ The workflow is built using [snakemake](https://snakemake.readthedocs.io/en/stab
 4. Map the trimmed reads of each pool on each haplotype (`minibwa map`), then sort, mark duplicates and index the alignments (`samtools fixmate`, `sort`, `markdup`)
 5. Report alignment metrics (`samtools stats`) and depth (`mosdepth`), and collect all read and mapping QC results in one report (`MultiQC`)
 6. Map depth along each haplotype in fixed windows (`mosdepth`)
+7. Build a mask of the non-callable regions of each haplotype from the depth of both pools (`mosdepth --quantize`) and mappability (`GenMap`, `bedtools`)
 
 ## Running the workflow
 
@@ -35,6 +36,13 @@ Set in `config/config.yaml`:
 - `mapping_qc/min_mapq`: minimum mapping quality of the reads counted in the depth report (default: 20). This only affects the depth report and coverage map: no reads are removed from the BAM files.
 - `mapping_qc/window_size`: size in bases of the windows of the coverage map (default: 10000).
 
+- `callability/min_depth`: minimum depth of a callable base, which must be reached in at least one pool (default: 10).
+- `callability/max_depth_factor`: a base is not callable if its depth in either pool is at or above this many times the mean depth of that pool (default: 5).
+- `mappability/k`: k-mer size used to compute mappability, which should match the read length (default: 150).
+- `mappability/max_errors`: number of mismatches allowed when counting the matches of a k-mer (default: 0). With 0, only exact matches count, which overestimates mappability for reads with mismatches.
+- `mappability/min`: minimum mappability of a callable base, where 1 means the k-mer has a single match (default: 1).
+- `mappability/merge`: mappable regions separated by this many bases or fewer are merged, so the gap stays callable (default: 100). Set it to 0 for strict filtering.
+
 Trimming removes adapters only, with no quality trimming.
 
 ### Output
@@ -51,6 +59,11 @@ Trimming removes adapters only, with no quality trimming.
 - `results/mapping_qc/samtools_stats/{pool}.{hap}.stats.txt`: alignment metrics on all reads
 - `results/mapping_qc/mosdepth/{pool}.{hap}.mosdepth.*.txt`: depth on non-duplicate reads that reach `min_mapq`
 - `results/mapping_qc/mosdepth/{pool}.{hap}.regions.bed.gz`: coverage map along the genome, in BED format with the mean depth of each window (`chrom`, `start`, `end`, `mean_depth`), counting the same reads as the depth report. The index is alongside it (`.csi`).
+- `results/callability/{hap}.non_callable.bed`: mask of the non-callable regions of a haplotype, in BED format
+- `results/callability/{hap}.callable.bed`: the regions of the haplotype outside the mask
+- `results/callability/quantized/{pool}.{hap}.quantized.bed.gz`: depth class along the haplotype in each pool
+- `results/mappability/{hap}.mappable.bed`: mappable regions of a haplotype
+- `results/genmap_index/{hap}/`: GenMap index of a haplotype
 
 Duplicates are flagged (SAM flag 1024) but kept in the BAM files. Optical duplicates are not distinguished from PCR duplicates.
 
@@ -62,7 +75,23 @@ These are comparisons to look at in the MultiQC report. The workflow doesn't sto
 - The same pool should give similar results on `hap1` and `hap2`.
 - Look at the share of the genome at 10x or more, the default minimum depth of `psass analyze`.
 
+### Non-callable mask
+
+A base is callable if it is mappable and its depth in the two pools fits this table, where `HIGH_COVERAGE` starts at `max_depth_factor` × the mean depth of the pool:
+
+| One pool                      | Other pool                                | Result                            |
+| ----------------------------- | ----------------------------------------- | --------------------------------- |
+| `CALLABLE`                    | `CALLABLE`, `LOW_COVERAGE`, `NO_COVERAGE` | callable                          |
+| `LOW_COVERAGE`, `NO_COVERAGE` | `LOW_COVERAGE`, `NO_COVERAGE`             | masked                            |
+| `HIGH_COVERAGE`               | any                                       | masked, likely a collapsed repeat |
+
+Regions covered in only one pool stay callable because sex-specific sequence has almost no reads in the other pool.
+Y- or W-specific regions sit at about half the mean depth of the pool that carries them, so they are masked if that is below `min_depth`. Check `min_depth` against the depth of your pools.
+
 ### Resources
+
+
+GenMap indexing uses about 6 × the genome size in RAM, or 10 × for a FASTA file over 2 GB, according to the GenMap documentation. The mask needs a reference FASTA that is uncompressed or compressed with `bgzip`.
 
 Indexing uses about 18 × the genome size in RAM, according to the miniBWA documentation.
 The workflow doesn't set memory requirements, so set them in a profile when running on a cluster (see [`profiles/README.md`](../profiles/README.md)).

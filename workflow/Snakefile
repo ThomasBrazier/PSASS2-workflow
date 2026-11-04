@@ -15,6 +15,7 @@ include: "rules/common.smk"
 include: "rules/read_qc.smk"
 include: "rules/mapping.smk"
 include: "rules/mapping_qc.smk"
+include: "rules/callability.smk"
 
 
 # optional messages, log and error handling
@@ -49,3 +50,4 @@ rule all:
             pool=POOLS,
             hap=HAPLOTYPES,
         ),
+        expand("results/callability/{hap}.non_callable.bed", hap=HAPLOTYPES),

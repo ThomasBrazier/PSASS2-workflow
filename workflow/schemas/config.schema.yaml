@@ -35,5 +35,46 @@ properties:
         description: size in bases of the windows of the coverage map along the genome
         default: 10000
 
+  callability:
+    type: object
+    default: {}
+    properties:
+      min_depth:
+        type: integer
+        minimum: 2
+        description: minimum depth of a callable base, which must be reached in at least one pool
+        default: 10
+      max_depth_factor:
+        type: number
+        exclusiveMinimum: 1
+        description: a base is not callable if its depth in either pool is at or above this many times the mean depth of that pool
+        default: 5
+
+  mappability:
+    type: object
+    default: {}
+    properties:
+      k:
+        type: integer
+        minimum: 1
+        description: k-mer size used to compute mappability, which should match the read length
+        default: 150
+      max_errors:
+        type: integer
+        minimum: 0
+        description: number of mismatches allowed when counting the matches of a k-mer
+        default: 0
+      min:
+        type: number
+        minimum: 0
+        maximum: 1
+        description: minimum mappability of a callable base, where 1 means the k-mer has a single match
+        default: 1
+      merge:
+        type: integer
+        minimum: 0
+        description: mappable regions separated by this many bases or fewer are merged, so the gap stays callable
+        default: 100
+
 required:
   - sample_sheet

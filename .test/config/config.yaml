@@ -7,3 +7,13 @@ trimmomatic:
 mapping_qc:
   min_mapq: 20
   window_size: 1000
+
+callability:
+  min_depth: 3
+  max_depth_factor: 5
+
+mappability:
+  k: 150
+  max_errors: 0
+  min: 1
+  merge: 100
