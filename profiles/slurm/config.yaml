@@ -57,9 +57,10 @@ default-resources:
   - runtime=240*attempt
 
 # Resources of the rules that need more than the default.
-# The two index rules use the RAM stated in the documentation of each tool. They
-# scale with the size of the FASTA on disk, so raise them for a bgzipped FASTA,
-# which is smaller than the genome.
+# The two index rules use the RAM stated in the documentation of each tool.
+# genmap_index reads an uncompressed copy of the FASTA. minibwa_index scales with
+# the FASTA on disk, so raise it for a bgzipped FASTA, which is smaller than the
+# genome.
 # The other values are starting estimates that have not been measured on a real
 # genome. Check the use of a first run with `sacct` and adjust them to your
 # genome size and depth.

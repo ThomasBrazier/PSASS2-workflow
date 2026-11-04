@@ -1,3 +1,28 @@
+# copy a haplotype reference for the tools that can't read a compressed FASTA:
+# GenMap rejects it, and freebayes also writes a missing .fai next to its input
+# -----------------------------------------------------
+rule uncompressed_reference:
+    input:
+        fasta=get_haplotype_fasta,
+    output:
+        fasta=temp("results/reference/{hap}.fa"),
+        fai=temp("results/reference/{hap}.fa.fai"),
+    log:
+        "logs/uncompressed_reference/{hap}.log",
+    conda:
+        "../envs/samtools.yaml"
+    threads: 1
+    message:
+        """--- Writing an uncompressed copy of the {wildcards.hap} reference."""
+    shell:
+        """
+        (
+            gzip -cdf {input.fasta} >{output.fasta}
+            samtools faidx {output.fasta}
+        ) 2>{log}
+        """
+
+
 # classify depth along the genome, with the same reads as the depth report
 # -----------------------------------------------------
 rule mosdepth_quantize:
@@ -52,7 +77,7 @@ rule mosdepth_quantize:
 # -----------------------------------------------------
 rule genmap_index:
     input:
-        fasta=get_haplotype_fasta,
+        fasta=rules.uncompressed_reference.output.fasta,
     output:
         index=directory("results/genmap_index/{hap}"),
     log:

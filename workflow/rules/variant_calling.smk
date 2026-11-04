@@ -1,35 +1,10 @@
-# copy a haplotype reference for freebayes, which reads neither gzip nor bgzip
-# and writes a missing .fai next to its input
-# -----------------------------------------------------
-rule freebayes_reference:
-    input:
-        fasta=get_haplotype_fasta,
-    output:
-        fasta=temp("results/variant_calling/reference/{hap}.fa"),
-        fai=temp("results/variant_calling/reference/{hap}.fa.fai"),
-    log:
-        "logs/freebayes_reference/{hap}.log",
-    conda:
-        "../envs/samtools.yaml"
-    threads: 1
-    message:
-        """--- Preparing the reference of {wildcards.hap} for freebayes."""
-    shell:
-        """
-        (
-            gzip -cdf {input.fasta} >{output.fasta}
-            samtools faidx {output.fasta}
-        ) 2>{log}
-        """
-
-
 # call variants of both pools jointly on one large contig, as allele observation
 # counts per pool instead of genotypes
 # -----------------------------------------------------
 rule freebayes:
     input:
-        fasta=rules.freebayes_reference.output.fasta,
-        fai=rules.freebayes_reference.output.fai,
+        fasta=rules.uncompressed_reference.output.fasta,
+        fai=rules.uncompressed_reference.output.fai,
         bams=expand("results/mapping/{pool}.{{hap}}.bam", pool=POOLS),
         csis=expand("results/mapping/{pool}.{{hap}}.bam.csi", pool=POOLS),
     output:
@@ -60,8 +35,8 @@ rule freebayes:
 # -----------------------------------------------------
 rule freebayes_unplaced:
     input:
-        fasta=rules.freebayes_reference.output.fasta,
-        fai=rules.freebayes_reference.output.fai,
+        fasta=rules.uncompressed_reference.output.fasta,
+        fai=rules.uncompressed_reference.output.fai,
         genome=rules.genome_file.output.genome,
         bams=expand("results/mapping/{pool}.{{hap}}.bam", pool=POOLS),
         csis=expand("results/mapping/{pool}.{{hap}}.bam.csi", pool=POOLS),
