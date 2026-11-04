@@ -16,6 +16,8 @@ workflow/notebooks/.ipynb_checkpoints/**
 **/.RData
 **/Rplots.pdf
 
+.claude/
+.devcontainer/
 
 
 # C extensions
