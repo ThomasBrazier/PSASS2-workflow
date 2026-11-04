@@ -3,6 +3,10 @@ Add Read group -> pool
 slurm profile
 
 
+one rule freebayes, make chunks before in a separate rule
+
+
+
  1. Trimmomatic fails on the test data: it stops with Unable to detect quality encoding because every test read has quality I. Adding -phred33 to the
      rule fixes it and suits modern Illumina data.
   2. GenMap rejects .fa.gz references: the full workflow can't run on a gzipped reference, although your uncommitted config/README.md says the mask
