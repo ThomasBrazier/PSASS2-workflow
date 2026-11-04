@@ -18,7 +18,7 @@ rule minibwa_index:
         """
         minibwa index -t {threads} \
             {input.fasta} \
-            {params.prefix} > {log} 2>&1
+            {params.prefix} >{log} 2>&1
         """
 
 
@@ -26,7 +26,8 @@ rule minibwa_index:
 # -----------------------------------------------------
 rule minibwa_map:
     input:
-        unpack(get_fastq),
+        r1=rules.trimmomatic.output.r1,
+        r2=rules.trimmomatic.output.r2,
         index=rules.minibwa_index.output,
     output:
         bam="results/mapping/{pool}.{hap}.bam",

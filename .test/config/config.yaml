@@ -1,1 +1,5 @@
 sample_sheet: "config/samples.tsv"
+
+trimmomatic:
+  adapters: TruSeq3-PE-2.fa
+  min_length: 36

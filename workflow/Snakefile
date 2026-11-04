@@ -12,6 +12,7 @@ configfile: "config/config.yaml"
 # load rules
 # -----------------------------------------------------
 include: "rules/common.smk"
+include: "rules/read_qc.smk"
 include: "rules/mapping.smk"
 
 
@@ -34,6 +35,7 @@ onerror:
 rule all:
     default_target: True
     input:
+        "results/multiqc/multiqc_report.html",
         expand(
             "results/mapping/{pool}.{hap}.bam{ext}",
             pool=POOLS,

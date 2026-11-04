@@ -12,6 +12,10 @@ GENOME_LENGTH = 50_000
 SNP_SPACING = 200
 READ_LENGTH = 150
 INSERT_SIZE = 350
+SHORT_INSERT_SIZE = 100
+SHORT_INSERT_EVERY = 10
+ADAPTER_R1 = "AGATCGGAAGAGCACACGTCTGAACTCCAGTCACATCACGATCTCGTATGCCGTCTTGCTTG"
+ADAPTER_R2 = "AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTAGATCTCGGTGGTCGCCGTATCATT"
 READ_PAIRS = 2_000
 COMPLEMENT = str.maketrans("ACGT", "TGCA")
 
@@ -30,14 +34,20 @@ def write_fasta(path: Path, name: str, sequence: str) -> None:
 
 
 def write_reads(rng: random.Random, pool: str, template: str) -> None:
-    """Write a FASTQ pair of reads simulated without errors from template."""
+    """Write a FASTQ pair of reads simulated without errors from template.
+
+    Every SHORT_INSERT_EVERY pairs, the insert is shorter than the reads, so
+    they read through into the adapters.
+    """
     quality = "I" * READ_LENGTH
     records = {"R1": [], "R2": []}
     for pair in range(READ_PAIRS):
-        start = rng.randrange(len(template) - INSERT_SIZE)
-        fragment = template[start : start + INSERT_SIZE]
-        read1 = fragment[:READ_LENGTH]
-        read2 = fragment[-READ_LENGTH:].translate(COMPLEMENT)[::-1]
+        size = SHORT_INSERT_SIZE if pair % SHORT_INSERT_EVERY == 0 else INSERT_SIZE
+        start = rng.randrange(len(template) - size)
+        fragment = template[start : start + size]
+        reverse = fragment.translate(COMPLEMENT)[::-1]
+        read1 = (fragment + ADAPTER_R1)[:READ_LENGTH]
+        read2 = (reverse + ADAPTER_R2)[:READ_LENGTH]
         name = f"{pool}_{pair}"
         records["R1"].append(f"@{name}/1\n{read1}\n+\n{quality}\n")
         records["R2"].append(f"@{name}/2\n{read2}\n+\n{quality}\n")

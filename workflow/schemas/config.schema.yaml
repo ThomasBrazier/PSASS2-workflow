@@ -7,5 +7,21 @@ properties:
     description: path to sample sheet, mandatory
     default: config/samples.tsv
 
+  trimmomatic:
+    type: object
+    properties:
+      adapters:
+        type: string
+        description: adapter FASTA, either a file name bundled with Trimmomatic or a path to your own file
+        default: TruSeq3-PE-2.fa
+      min_length:
+        type: integer
+        description: read pairs with a read shorter than this after trimming are not used for mapping
+        default: 36
+    required:
+      - adapters
+      - min_length
+
 required:
   - sample_sheet
+  - trimmomatic

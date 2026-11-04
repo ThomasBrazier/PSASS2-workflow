@@ -4,11 +4,15 @@ from snakemake.utils import validate
 
 POOLS = ["female", "male"]
 HAPLOTYPES = ["hap1", "hap2"]
+READS = ["R1", "R2"]
+STAGES = ["raw", "trimmed"]
 
 
 wildcard_constraints:
     pool="|".join(POOLS),
     hap="|".join(HAPLOTYPES),
+    read="|".join(READS),
+    stage="|".join(STAGES),
 
 
 # read sample sheet
@@ -47,3 +51,10 @@ def get_fastq(wildcards):
 def get_haplotype_fasta(wildcards):
     """Return the reference FASTA path of a haplotype."""
     return samples[f"{wildcards.hap}_fasta"].iloc[0]
+
+
+def get_qc_fastq(wildcards):
+    """Return the FASTQ path of a read at a QC stage."""
+    if wildcards.stage == "raw":
+        return get_fastq(wildcards)[wildcards.read.lower()]
+    return f"results/trimmomatic/{wildcards.pool}_{wildcards.read}.paired.fastq.gz"
