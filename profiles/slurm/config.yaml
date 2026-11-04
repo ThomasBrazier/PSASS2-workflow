@@ -83,12 +83,8 @@ set-resources:
   genmap_map:
     mem_mb: 16000 * attempt
     runtime: 1440 * attempt
-  # One job per large contig. Memory and time grow with the depth and repeats of
-  # the contig, so the largest contigs set these values.
+  # One job per chunk. Memory and time grow with the depth and repeats of the
+  # chunk, so the largest contigs set these values.
   freebayes:
-    mem_mb: 8000 * attempt
-    runtime: 2880 * attempt
-  # One job for all contigs below freebayes/group_contigs_below.
-  freebayes_unplaced:
     mem_mb: 8000 * attempt
     runtime: 2880 * attempt

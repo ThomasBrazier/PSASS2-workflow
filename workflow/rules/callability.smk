@@ -152,7 +152,7 @@ rule mappable_bed:
 
 # list the contigs of a haplotype and their lengths
 # -----------------------------------------------------
-checkpoint genome_file:
+rule genome_file:
     input:
         fasta=get_haplotype_fasta,
     output:

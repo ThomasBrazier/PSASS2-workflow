@@ -13,7 +13,7 @@ wildcard_constraints:
     hap="|".join(HAPLOTYPES),
     read="|".join(READS),
     stage="|".join(STAGES),
-    contig="[^/]+",
+    chunk=r"\d+",
 
 
 # read sample sheet
@@ -61,33 +61,11 @@ def get_qc_fastq(wildcards):
     return f"results/trimmomatic/{wildcards.pool}_{wildcards.read}.paired.fastq.gz"
 
 
-def get_contig_vcfs(wildcards):
-    """Return the VCF paths of a haplotype: one per large contig, one for the rest."""
-    genome = checkpoints.genome_file.get(hap=wildcards.hap).output.genome
-    group_below = config["freebayes"]["group_contigs_below"]
-    vcfs = []
-    grouped = False
-    with open(genome) as handle:
-        for line in handle:
-            contig, length = line.rstrip("\n").split("\t")
-            if int(length) < group_below:
-                grouped = True
-            else:
-                vcfs.append(f"results/variant_calling/contigs/{wildcards.hap}/{contig}.vcf")
-    if grouped:
-        vcfs.append(f"results/variant_calling/contigs/{wildcards.hap}.unplaced.vcf")
-    return vcfs
-
-
-def get_freebayes_options(wildcards):
-    """Return the freebayes options shared by all of its jobs."""
-    options = config["freebayes"]
-    return (
-        "--pooled-continuous"
-        f" --min-alternate-fraction {options['min_alternate_fraction']}"
-        f" --min-alternate-count {options['min_alternate_count']}"
-        f" --min-base-quality {options['min_base_quality']}"
-        f" --min-mapping-quality {config['mapping_qc']['min_mapq']}"
-        f" --use-best-n-alleles {options['use_best_n_alleles']}"
-        f" --skip-coverage {options['skip_coverage']}"
+def get_chunk_vcfs(wildcards):
+    """Return the VCF path of each freebayes chunk of a haplotype."""
+    chunks = checkpoints.freebayes_chunks.get(hap=wildcards.hap).output.chunks
+    return expand(
+        "results/variant_calling/chunk_vcfs/{hap}/{chunk}.vcf",
+        hap=wildcards.hap,
+        chunk=glob_wildcards(f"{chunks}/{{chunk}}.bed").chunk,
     )

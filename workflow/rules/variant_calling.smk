@@ -1,109 +1,114 @@
-# call variants of both pools jointly on one large contig, as allele observation
+# split a haplotype into chunks to call separately: each contig of at least
+# group_contigs_below bases is its own chunk, and all shorter contigs, such as
+# unplaced scaffolds, share chunk 000000
+# -----------------------------------------------------
+checkpoint freebayes_chunks:
+    input:
+        genome=rules.genome_file.output.genome,
+    output:
+        chunks=directory("results/variant_calling/chunks/{hap}"),
+    log:
+        "logs/freebayes_chunks/{hap}.log",
+    conda:
+        "../envs/bedtools.yaml"
+    threads: 1
+    params:
+        group_below=lookup(within=config, dpath="freebayes/group_contigs_below"),
+    message:
+        """--- Splitting {wildcards.hap} into chunks for freebayes."""
+    shell:
+        """
+        (
+            mkdir -p {output.chunks}
+            awk -v below={params.group_below} -v dir={output.chunks} \
+                'BEGIN {{FS = OFS = "\\t"}}
+                $2 < below {{print $1, 0, $2 > sprintf("%s/000000.bed", dir)}}
+                $2 >= below {{
+                    file = sprintf("%s/%06d.bed", dir, ++chunk)
+                    print $1, 0, $2 > file
+                    close(file)
+                }}' \
+                {input.genome}
+        ) 2>{log}
+        """
+
+
+# call variants of both pools jointly on one chunk, as allele observation
 # counts per pool instead of genotypes
 # -----------------------------------------------------
 rule freebayes:
     input:
         fasta=rules.uncompressed_reference.output.fasta,
         fai=rules.uncompressed_reference.output.fai,
+        bed="results/variant_calling/chunks/{hap}/{chunk}.bed",
         bams=expand("results/mapping/{pool}.{{hap}}.bam", pool=POOLS),
         csis=expand("results/mapping/{pool}.{{hap}}.bam.csi", pool=POOLS),
     output:
-        vcf=temp("results/variant_calling/contigs/{hap}/{contig}.vcf"),
+        vcf=temp("results/variant_calling/chunk_vcfs/{hap}/{chunk}.vcf"),
     log:
-        "logs/freebayes/{hap}/{contig}.log",
+        "logs/freebayes/{hap}/{chunk}.log",
     conda:
         "../envs/freebayes.yaml"
     threads: 1
     params:
-        # freebayes splits a region at its last colon, so the explicit range
-        # keeps contig names that contain a colon in one piece
-        region=lambda wildcards: f"{wildcards.contig}:0-",
-        options=get_freebayes_options,
+        min_alternate_fraction=lookup(
+            within=config, dpath="freebayes/min_alternate_fraction"
+        ),
+        min_alternate_count=lookup(
+            within=config, dpath="freebayes/min_alternate_count"
+        ),
+        min_base_quality=lookup(within=config, dpath="freebayes/min_base_quality"),
+        min_mapq=lookup(within=config, dpath="mapping_qc/min_mapq"),
+        use_best_n_alleles=lookup(within=config, dpath="freebayes/use_best_n_alleles"),
+        skip_coverage=lookup(within=config, dpath="freebayes/skip_coverage"),
     message:
-        """--- Calling variants on contig {wildcards.contig} of {wildcards.hap} with freebayes."""
+        """--- Calling variants on chunk {wildcards.chunk} of {wildcards.hap} with freebayes."""
     shell:
         """
         freebayes -f {input.fasta} \
-            -r {params.region:q} \
-            {params.options} \
-            {input.bams} >{output.vcf:q} 2>{log:q}
+            -t {input.bed} \
+            --pooled-continuous \
+            --min-alternate-fraction {params.min_alternate_fraction} \
+            --min-alternate-count {params.min_alternate_count} \
+            --min-base-quality {params.min_base_quality} \
+            --min-mapping-quality {params.min_mapq} \
+            --use-best-n-alleles {params.use_best_n_alleles} \
+            --skip-coverage {params.skip_coverage} \
+            {input.bams} >{output.vcf} 2>{log}
         """
 
 
-# call variants on all small contigs of a haplotype in a single job, so that
-# a fragmented assembly doesn't need one cluster job per contig
-# -----------------------------------------------------
-rule freebayes_unplaced:
-    input:
-        fasta=rules.uncompressed_reference.output.fasta,
-        fai=rules.uncompressed_reference.output.fai,
-        genome=rules.genome_file.output.genome,
-        bams=expand("results/mapping/{pool}.{{hap}}.bam", pool=POOLS),
-        csis=expand("results/mapping/{pool}.{{hap}}.bam.csi", pool=POOLS),
-    output:
-        vcf=temp("results/variant_calling/contigs/{hap}.unplaced.vcf"),
-        bed=temp("results/variant_calling/contigs/{hap}.unplaced.bed"),
-    log:
-        "logs/freebayes/{hap}.unplaced.log",
-    conda:
-        "../envs/freebayes.yaml"
-    threads: 1
-    params:
-        group_below=lookup(within=config, dpath="freebayes/group_contigs_below"),
-        options=get_freebayes_options,
-    message:
-        """--- Calling variants on the small contigs of {wildcards.hap} with freebayes."""
-    shell:
-        """
-        (
-            awk -v below={params.group_below} \
-                'BEGIN {{FS = OFS = "\\t"}} $2 < below {{print $1, 0, $2}}' \
-                {input.genome} >{output.bed}
-            freebayes -f {input.fasta} \
-                -t {output.bed} \
-                {params.options} \
-                {input.bams} >{output.vcf}
-        ) 2>{log}
-        """
-
-
-# merge the variants of a haplotype, sorting because small contigs can sit
-# between large ones in the reference
+# merge the chunks of a haplotype, sorting because short contigs can sit
+# between long ones in the reference
 # -----------------------------------------------------
 rule freebayes_merge:
     input:
-        vcfs=get_contig_vcfs,
-        genome=rules.genome_file.output.genome,
+        vcfs=get_chunk_vcfs,
+        chunks=rules.freebayes_chunks.output.chunks,
     output:
         vcf="results/variant_calling/{hap}.vcf.gz",
         csi="results/variant_calling/{hap}.vcf.gz.csi",
-        vcf_list=temp("results/variant_calling/contigs/{hap}.list"),
+        vcf_list=temp("results/variant_calling/chunk_vcfs/{hap}.list"),
     log:
         "logs/freebayes_merge/{hap}.log",
     conda:
         "../envs/bcftools.yaml"
     threads: 2
     params:
-        group_below=lookup(within=config, dpath="freebayes/group_contigs_below"),
         # bcftools --threads counts threads in addition to its main one
         extra_threads=lambda wildcards, threads: threads - 1,
     message:
         """--- Merging the variants of {wildcards.hap}."""
     shell:
-        # the list comes from the genome file because the paths of all contigs
-        # of a fragmented assembly can exceed the length limit of a shell command;
-        # the index is a separate step because the one from bcftools --write-index
-        # finds no records in region queries
+        # the list comes from the chunks directory because the paths of all
+        # chunks can exceed the length limit of a shell command; the index is a
+        # separate step because the one from bcftools --write-index finds no
+        # records in region queries
         """
         (
-            awk -v below={params.group_below} \
-                -v dir=results/variant_calling/contigs/{wildcards.hap}/ \
-                -v unplaced=results/variant_calling/contigs/{wildcards.hap}.unplaced.vcf \
-                'BEGIN {{FS = "\\t"}}
-                $2 >= below {{print dir $1 ".vcf"}}
-                $2 < below {{grouped = 1}}
-                END {{if (grouped) print unplaced}}' \
-                {input.genome} >{output.vcf_list}
+            ls {input.chunks} \
+                | sed -e 's#[.]bed$#.vcf#' -e 's#^#results/variant_calling/chunk_vcfs/{wildcards.hap}/#' \
+                >{output.vcf_list}
             bcftools concat --file-list {output.vcf_list} -O u \
                 | bcftools sort -T {resources.tmpdir}/bcftools.XXXXXX -O z -o {output.vcf}
             bcftools index --csi --threads {params.extra_threads} \
