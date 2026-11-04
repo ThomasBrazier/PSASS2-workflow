@@ -1,0 +1,28 @@
+# Commands blocked by hook-guards.py (one pattern per line).
+# Lines starting with # and blank lines are ignored.
+# Patterns are regular expressions; spaces match any run of whitespace.
+rm -rf
+rm -fr
+rm -r -f
+rm --force
+git push --force
+git reset --hard
+git clean -fd
+chmod -R
+mkfs
+dd if=
+:\(\)\{
+> /dev/sd
+curl .*\|\s*(ba)?sh
+chown -R
+wget .*\|\s*(ba)?sh
+yes > /dev/null &
+kill -9 -1
+passwd
+shutdown
+reboot
+sudo
+mv ~ /dev/null
+mv /*
+shred
+mkfs.ext4

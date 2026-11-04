@@ -1,0 +1,11 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+type: object
+description: main configuration schema for the workflow
+properties:
+  sample_sheet:
+    type: string
+    description: path to sample sheet, mandatory
+    default: config/samples.tsv
+
+required:
+  - sample_sheet

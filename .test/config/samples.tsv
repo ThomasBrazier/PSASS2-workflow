@@ -1,0 +1,3 @@
+pool	fastq_R1	fastq_R2	hap1_fasta	hap2_fasta
+male	data/male_R1.fastq.gz	data/male_R2.fastq.gz	data/hap1.fa	data/hap2.fa
+female	data/female_R1.fastq.gz	data/female_R2.fastq.gz	data/hap1.fa	data/hap2.fa

@@ -1,0 +1,28 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+description: entries for the sample sheet, one row per sequencing pool
+properties:
+  pool:
+    type: string
+    enum:
+      - male
+      - female
+    description: name of the sequencing pool
+  fastq_R1:
+    type: string
+    description: path to the FASTQ file of read 1
+  fastq_R2:
+    type: string
+    description: path to the FASTQ file of read 2
+  hap1_fasta:
+    type: string
+    description: path to the FASTA file of haplotype 1, identical for both pools
+  hap2_fasta:
+    type: string
+    description: path to the FASTA file of haplotype 2, identical for both pools
+
+required:
+  - pool
+  - fastq_R1
+  - fastq_R2
+  - hap1_fasta
+  - hap2_fasta

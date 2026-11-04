@@ -1,0 +1,66 @@
+"""Generate the small synthetic haplotypes and read pools in .test/data.
+
+Run from any directory: python .test/make_test_data.py
+"""
+
+import gzip
+import random
+from pathlib import Path
+
+DATA_DIR = Path(__file__).parent / "data"
+GENOME_LENGTH = 50_000
+SNP_SPACING = 200
+READ_LENGTH = 150
+INSERT_SIZE = 350
+READ_PAIRS = 2_000
+COMPLEMENT = str.maketrans("ACGT", "TGCA")
+
+
+def add_snps(rng: random.Random, sequence: str) -> str:
+    """Return a copy of sequence with one SNP every SNP_SPACING bases."""
+    bases = list(sequence)
+    for position in range(SNP_SPACING // 2, len(bases), SNP_SPACING):
+        bases[position] = rng.choice([b for b in "ACGT" if b != bases[position]])
+    return "".join(bases)
+
+
+def write_fasta(path: Path, name: str, sequence: str) -> None:
+    lines = [sequence[i : i + 60] for i in range(0, len(sequence), 60)]
+    path.write_text(f">{name}\n" + "\n".join(lines) + "\n")
+
+
+def write_reads(rng: random.Random, pool: str, template: str) -> None:
+    """Write a FASTQ pair of reads simulated without errors from template."""
+    quality = "I" * READ_LENGTH
+    records = {"R1": [], "R2": []}
+    for pair in range(READ_PAIRS):
+        start = rng.randrange(len(template) - INSERT_SIZE)
+        fragment = template[start : start + INSERT_SIZE]
+        read1 = fragment[:READ_LENGTH]
+        read2 = fragment[-READ_LENGTH:].translate(COMPLEMENT)[::-1]
+        name = f"{pool}_{pair}"
+        records["R1"].append(f"@{name}/1\n{read1}\n+\n{quality}\n")
+        records["R2"].append(f"@{name}/2\n{read2}\n+\n{quality}\n")
+    for read, lines in records.items():
+        path = DATA_DIR / f"{pool}_{read}.fastq.gz"
+        # mtime=0 keeps the output identical between runs
+        with (
+            path.open("wb") as raw,
+            gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as handle,
+        ):
+            handle.write("".join(lines).encode())
+
+
+def main() -> None:
+    rng = random.Random(42)
+    DATA_DIR.mkdir(exist_ok=True)
+    hap1 = "".join(rng.choices("ACGT", k=GENOME_LENGTH))
+    hap2 = add_snps(rng, hap1)
+    write_fasta(DATA_DIR / "hap1.fa", "hap1_chr1", hap1)
+    write_fasta(DATA_DIR / "hap2.fa", "hap2_chr1", hap2)
+    write_reads(rng, "male", hap1)
+    write_reads(rng, "female", hap2)
+
+
+if __name__ == "__main__":
+    main()
