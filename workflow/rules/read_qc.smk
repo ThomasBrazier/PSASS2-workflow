@@ -22,7 +22,7 @@ rule trimmomatic:
         """--- Removing adapters from {wildcards.pool} pool with Trimmomatic."""
     shell:
         """
-        trimmomatic PE -threads {threads} \
+        trimmomatic PE -phred33 -threads {threads} \
             {input.r1} {input.r2} \
             {output.r1} {output.r1_unpaired} \
             {output.r2} {output.r2_unpaired} \

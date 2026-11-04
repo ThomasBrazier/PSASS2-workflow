@@ -19,6 +19,13 @@ include: "rules/callability.smk"
 include: "rules/variant_calling.smk"
 
 
+# short report jobs that don't need a cluster job
+# -----------------------------------------------------
+localrules:
+    multiqc,
+    multiqc_read_qc,
+
+
 # optional messages, log and error handling
 # -----------------------------------------------------
 onstart:

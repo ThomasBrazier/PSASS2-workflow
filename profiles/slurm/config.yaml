@@ -19,7 +19,10 @@ jobs: 100
 
 # Create the conda environment of each rule. They are created on the machine
 # that runs Snakemake, which needs internet access and a filesystem shared with
-# the compute nodes.
+# the compute nodes. The MultiQC rules also run on that machine.
+# The fastqc rule uses a Snakemake wrapper, whose script is downloaded from GitHub
+# when the job runs. If compute nodes have no internet access, point
+# --wrapper-prefix to a local copy of the snakemake-wrappers repository.
 software-deployment-method: conda
 
 # Seconds to wait for output files to appear, because a shared filesystem can
@@ -42,12 +45,14 @@ printshellcmds: true
 # Resources of the rules that aren't listed under set-resources.
 # Replace the two placeholders before running: sinfo lists the partitions, and
 # `sacctmgr show associations user=$USER format=account` lists your accounts.
+# Keep the quotes, because values are read as Python, so a partition named all
+# would otherwise not stay a string.
 # slurm_account is the account billed for the jobs, which always run as the user
 # who submits them.
 # mem_mb is in MB and runtime is in minutes.
 default-resources:
-  - slurm_partition=YOUR_PARTITION
-  - slurm_account=YOUR_ACCOUNT
+  - slurm_partition='YOUR_PARTITION'
+  - slurm_account='YOUR_ACCOUNT'
   - mem_mb=4000*attempt
   - runtime=240*attempt
 
@@ -59,6 +64,10 @@ default-resources:
 # genome. Check the use of a first run with `sacct` and adjust them to your
 # genome size and depth.
 set-resources:
+  # FastQC refuses more than 10000 MB, after the fastqc wrapper removes 10 %, so
+  # retries stop at this cap.
+  fastqc:
+    mem_mb: min(4000 * attempt, 11000)
   # miniBWA documents about 18 x the genome size.
   minibwa_index:
     mem_mb: max(18 * input.size_mb, 4000) * attempt
