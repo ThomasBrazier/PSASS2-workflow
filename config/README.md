@@ -10,6 +10,7 @@ The workflow is built using [snakemake](https://snakemake.readthedocs.io/en/stab
 5. Report alignment metrics (`samtools stats`) and depth (`mosdepth`), and collect all read and mapping QC results in one report (`MultiQC`)
 6. Map depth along each haplotype in fixed windows (`mosdepth`)
 7. Build a mask of the non-callable regions of each haplotype from the depth of both pools (`mosdepth --quantize`) and mappability (`GenMap`, `bedtools`)
+8. Call variants of both pools jointly on each haplotype, one contig at a time (`freebayes --pooled-continuous`), then merge the contigs (`bcftools`)
 
 ## Running the workflow
 
@@ -33,7 +34,7 @@ Set in `config/config.yaml`:
 - `trimmomatic/adapters`: adapter FASTA, either a file name bundled with Trimmomatic (default: `TruSeq3-PE-2.fa`) or a path to your own file. For two-colour chemistry such as NovaSeq or NextSeq, `TruSeq3-PE-2-GGGGG.fa` also trims polyG tails.
 - `trimmomatic/min_length`: read pairs with a read shorter than this after trimming are not used for mapping (default: 36).
 
-- `mapping_qc/min_mapq`: minimum mapping quality of the reads counted in the depth report (default: 20). This only affects the depth report and coverage map: no reads are removed from the BAM files.
+- `mapping_qc/min_mapq`: minimum mapping quality of the reads counted in the depth report and used to call variants (default: 20). No reads are removed from the BAM files.
 - `mapping_qc/window_size`: size in bases of the windows of the coverage map (default: 10000).
 
 - `callability/min_depth`: minimum depth of a callable base, which must be reached in at least one pool (default: 10).
@@ -42,6 +43,11 @@ Set in `config/config.yaml`:
 - `mappability/max_errors`: number of mismatches allowed when counting the matches of a k-mer (default: 0). With 0, only exact matches count, which overestimates mappability for reads with mismatches.
 - `mappability/min`: minimum mappability of a callable base, where 1 means the k-mer has a single match (default: 1).
 - `mappability/merge`: mappable regions separated by this many bases or fewer are merged, so the gap stays callable (default: 100). Set it to 0 for strict filtering.
+- `freebayes/min_alternate_fraction`: a site is evaluated if an alternate allele reaches this fraction of the observations in at least one pool (default: 0.05).
+- `freebayes/min_alternate_count`: a site is evaluated if an alternate allele reaches this number of observations in at least one pool (default: 2).
+- `freebayes/min_base_quality`: alleles with a lower base quality are not used (default: 20).
+- `freebayes/use_best_n_alleles`: number of SNP alleles evaluated at a site, ranked by summed quality, or 0 for all of them (default: 4). Lower values shorten the runtime but can miss low-frequency alleles.
+- `freebayes/skip_coverage`: skip alignments overlapping positions above this depth, or 0 for no limit (default: 0). This can shorten the runtime on collapsed repeats, but also removes data near those positions.
 
 Trimming removes adapters only, with no quality trimming.
 
@@ -64,6 +70,7 @@ Trimming removes adapters only, with no quality trimming.
 - `results/callability/quantized/{pool}.{hap}.quantized.bed.gz`: depth class along the haplotype in each pool
 - `results/mappability/{hap}.mappable.bed`: mappable regions of a haplotype
 - `results/genmap_index/{hap}/`: GenMap index of a haplotype
+- `results/variant_calling/{hap}.vcf.gz`: variants of both pools on a haplotype, one sample per pool. The index is alongside it (`.csi`).
 
 Duplicates are flagged (SAM flag 1024) but kept in the BAM files. Optical duplicates are not distinguished from PCR duplicates.
 
@@ -88,7 +95,24 @@ A base is callable if it is mappable and its depth in the two pools fits this ta
 Regions covered in only one pool stay callable because sex-specific sequence has almost no reads in the other pool.
 Y- or W-specific regions sit at about half the mean depth of the pool that carries them, so they are masked if that is below `min_depth`. Check `min_depth` against the depth of your pools.
 
+### Variant calling
+
+Variants are called on the whole genome, including the regions in the non-callable mask, and the VCF is not filtered on quality. With `--pooled-continuous`, freebayes reports every allele that passes the `freebayes` settings, whatever the genotyping outcome.
+
+- Use `RO` (reference) and `AO` (alternate, one value per allele) of each sample to get the allele frequencies of a pool. The genotypes (`GT`) don't describe a pool.
+- Select pools by sample name, because the order of the samples in the VCF isn't fixed.
+- Records can be SNPs, indels, MNPs or complex alleles (`TYPE`).
+- `QUAL` comes from the genotype model, so a threshold on it can remove real low-frequency alleles.
+
+To remove the masked regions:
+
+```bash
+bcftools view -T ^results/callability/{hap}.non_callable.bed results/variant_calling/{hap}.vcf.gz
+```
+
 ### Resources
+
+Each contig is one freebayes job on one thread, and a contig is never split. The runtime depends on the largest or most repetitive contigs, and an assembly with many contigs creates many jobs, which adds scheduling overhead on a cluster. The uncompressed VCF of each contig stays on disk until the haplotype is merged.
 
 
 GenMap indexing uses about 6 × the genome size in RAM, or 10 × for a FASTA file over 2 GB, according to the GenMap documentation. The mask needs a reference FASTA that is uncompressed or compressed with `bgzip`.

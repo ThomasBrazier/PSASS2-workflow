@@ -29,8 +29,12 @@ def add_snps(rng: random.Random, sequence: str) -> str:
 
 
 def write_fasta(path: Path, name: str, sequence: str) -> None:
-    lines = [sequence[i : i + 60] for i in range(0, len(sequence), 60)]
-    path.write_text(f">{name}\n" + "\n".join(lines) + "\n")
+    """Write sequence cut at its midpoint as two contigs, chr1 and chr2."""
+    middle = len(sequence) // 2
+    with path.open("w") as handle:
+        for contig, part in (("chr1", sequence[:middle]), ("chr2", sequence[middle:])):
+            lines = [part[i : i + 60] for i in range(0, len(part), 60)]
+            handle.write(f">{name}_{contig}\n" + "\n".join(lines) + "\n")
 
 
 def write_reads(rng: random.Random, pool: str, template: str) -> None:
@@ -66,8 +70,8 @@ def main() -> None:
     DATA_DIR.mkdir(exist_ok=True)
     hap1 = "".join(rng.choices("ACGT", k=GENOME_LENGTH))
     hap2 = add_snps(rng, hap1)
-    write_fasta(DATA_DIR / "hap1.fa", "hap1_chr1", hap1)
-    write_fasta(DATA_DIR / "hap2.fa", "hap2_chr1", hap2)
+    write_fasta(DATA_DIR / "hap1.fa", "hap1", hap1)
+    write_fasta(DATA_DIR / "hap2.fa", "hap2", hap2)
     write_reads(rng, "male", hap1)
     write_reads(rng, "female", hap2)
 

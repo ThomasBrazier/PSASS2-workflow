@@ -27,7 +27,7 @@ properties:
         type: integer
         minimum: 0
         maximum: 255
-        description: minimum mapping quality of the reads counted in the depth report
+        description: minimum mapping quality of the reads counted in the depth report and used to call variants
         default: 20
       window_size:
         type: integer
@@ -75,6 +75,37 @@ properties:
         minimum: 0
         description: mappable regions separated by this many bases or fewer are merged, so the gap stays callable
         default: 100
+
+  freebayes:
+    type: object
+    default: {}
+    properties:
+      min_alternate_fraction:
+        type: number
+        minimum: 0
+        maximum: 1
+        description: a site is evaluated if an alternate allele reaches this fraction of the observations in at least one pool
+        default: 0.05
+      min_alternate_count:
+        type: integer
+        minimum: 1
+        description: a site is evaluated if an alternate allele reaches this number of observations in at least one pool
+        default: 2
+      min_base_quality:
+        type: integer
+        minimum: 0
+        description: alleles with a lower base quality are not used, which matters because trimming removes adapters only
+        default: 20
+      use_best_n_alleles:
+        type: integer
+        minimum: 0
+        description: number of SNP alleles evaluated at a site, ranked by summed quality, or 0 for all of them
+        default: 4
+      skip_coverage:
+        type: integer
+        minimum: 0
+        description: skip alignments overlapping positions above this depth, or 0 for no limit
+        default: 0
 
 required:
   - sample_sheet

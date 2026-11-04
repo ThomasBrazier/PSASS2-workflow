@@ -16,6 +16,7 @@ include: "rules/read_qc.smk"
 include: "rules/mapping.smk"
 include: "rules/mapping_qc.smk"
 include: "rules/callability.smk"
+include: "rules/variant_calling.smk"
 
 
 # optional messages, log and error handling
@@ -51,3 +52,4 @@ rule all:
             hap=HAPLOTYPES,
         ),
         expand("results/callability/{hap}.non_callable.bed", hap=HAPLOTYPES),
+        expand("results/variant_calling/{hap}.vcf.gz", hap=HAPLOTYPES),

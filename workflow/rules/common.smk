@@ -13,6 +13,7 @@ wildcard_constraints:
     hap="|".join(HAPLOTYPES),
     read="|".join(READS),
     stage="|".join(STAGES),
+    contig="[^/]+",
 
 
 # read sample sheet
@@ -58,3 +59,14 @@ def get_qc_fastq(wildcards):
     if wildcards.stage == "raw":
         return get_fastq(wildcards)[wildcards.read.lower()]
     return f"results/trimmomatic/{wildcards.pool}_{wildcards.read}.paired.fastq.gz"
+
+
+def get_contig_vcfs(wildcards):
+    """Return the VCF path of each contig of a haplotype."""
+    genome = checkpoints.genome_file.get(hap=wildcards.hap).output.genome
+    with open(genome) as handle:
+        contigs = [line.split("\t")[0] for line in handle]
+    return [
+        f"results/variant_calling/contigs/{wildcards.hap}/{contig}.vcf"
+        for contig in contigs
+    ]
