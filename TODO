@@ -1,0 +1,11 @@
+Add Read group -> pool
+
+slurm profile
+
+
+ 1. Trimmomatic fails on the test data: it stops with Unable to detect quality encoding because every test read has quality I. Adding -phred33 to the
+     rule fixes it and suits modern Illumina data.
+  2. GenMap rejects .fa.gz references: the full workflow can't run on a gzipped reference, although your uncommitted config/README.md says the mask
+     accepts bgzip. Either correct that line or have genmap_index use a decompressed copy, such as the one freebayes_reference makes.
+  3. genome_file writes into the data folder: with a bgzipped reference, a .gzi file appeared next to the input FASTA. It most likely comes from the
+     samtools faidx step in that rule.
