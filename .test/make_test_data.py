@@ -8,7 +8,9 @@ import random
 from pathlib import Path
 
 DATA_DIR = Path(__file__).parent / "data"
-GENOME_LENGTH = 50_000
+# the short contigs around the long one are grouped by the test config
+CONTIG_LENGTHS = (10_000, 30_000, 10_000)
+GENOME_LENGTH = sum(CONTIG_LENGTHS)
 SNP_SPACING = 200
 READ_LENGTH = 150
 INSERT_SIZE = 350
@@ -29,12 +31,14 @@ def add_snps(rng: random.Random, sequence: str) -> str:
 
 
 def write_fasta(path: Path, name: str, sequence: str) -> None:
-    """Write sequence cut at its midpoint as two contigs, chr1 and chr2."""
-    middle = len(sequence) // 2
+    """Write sequence cut into contigs of CONTIG_LENGTHS, named chr1, chr2, ..."""
+    start = 0
     with path.open("w") as handle:
-        for contig, part in (("chr1", sequence[:middle]), ("chr2", sequence[middle:])):
+        for number, length in enumerate(CONTIG_LENGTHS, start=1):
+            part = sequence[start : start + length]
+            start += length
             lines = [part[i : i + 60] for i in range(0, len(part), 60)]
-            handle.write(f">{name}_{contig}\n" + "\n".join(lines) + "\n")
+            handle.write(f">{name}_chr{number}\n" + "\n".join(lines) + "\n")
 
 
 def write_reads(rng: random.Random, pool: str, template: str) -> None:

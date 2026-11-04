@@ -62,11 +62,32 @@ def get_qc_fastq(wildcards):
 
 
 def get_contig_vcfs(wildcards):
-    """Return the VCF path of each contig of a haplotype."""
+    """Return the VCF paths of a haplotype: one per large contig, one for the rest."""
     genome = checkpoints.genome_file.get(hap=wildcards.hap).output.genome
+    group_below = config["freebayes"]["group_contigs_below"]
+    vcfs = []
+    grouped = False
     with open(genome) as handle:
-        contigs = [line.split("\t")[0] for line in handle]
-    return [
-        f"results/variant_calling/contigs/{wildcards.hap}/{contig}.vcf"
-        for contig in contigs
-    ]
+        for line in handle:
+            contig, length = line.rstrip("\n").split("\t")
+            if int(length) < group_below:
+                grouped = True
+            else:
+                vcfs.append(f"results/variant_calling/contigs/{wildcards.hap}/{contig}.vcf")
+    if grouped:
+        vcfs.append(f"results/variant_calling/contigs/{wildcards.hap}.unplaced.vcf")
+    return vcfs
+
+
+def get_freebayes_options(wildcards):
+    """Return the freebayes options shared by all of its jobs."""
+    options = config["freebayes"]
+    return (
+        "--pooled-continuous"
+        f" --min-alternate-fraction {options['min_alternate_fraction']}"
+        f" --min-alternate-count {options['min_alternate_count']}"
+        f" --min-base-quality {options['min_base_quality']}"
+        f" --min-mapping-quality {config['mapping_qc']['min_mapq']}"
+        f" --use-best-n-alleles {options['use_best_n_alleles']}"
+        f" --skip-coverage {options['skip_coverage']}"
+    )

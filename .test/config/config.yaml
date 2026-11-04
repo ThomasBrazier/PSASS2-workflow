@@ -24,3 +24,4 @@ freebayes:
   min_base_quality: 20
   use_best_n_alleles: 4
   skip_coverage: 0
+  group_contigs_below: 20000

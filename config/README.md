@@ -10,7 +10,7 @@ The workflow is built using [snakemake](https://snakemake.readthedocs.io/en/stab
 5. Report alignment metrics (`samtools stats`) and depth (`mosdepth`), and collect all read and mapping QC results in one report (`MultiQC`)
 6. Map depth along each haplotype in fixed windows (`mosdepth`)
 7. Build a mask of the non-callable regions of each haplotype from the depth of both pools (`mosdepth --quantize`) and mappability (`GenMap`, `bedtools`)
-8. Call variants of both pools jointly on each haplotype, one contig at a time (`freebayes --pooled-continuous`), then merge the contigs (`bcftools`)
+8. Call variants of both pools jointly on each haplotype, one large contig at a time and all small contigs in one job (`freebayes --pooled-continuous`), then merge the contigs (`bcftools`)
 
 ## Running the workflow
 
@@ -48,6 +48,7 @@ Set in `config/config.yaml`:
 - `freebayes/min_base_quality`: alleles with a lower base quality are not used (default: 20).
 - `freebayes/use_best_n_alleles`: number of SNP alleles evaluated at a site, ranked by summed quality, or 0 for all of them (default: 4). Lower values shorten the runtime but can miss low-frequency alleles.
 - `freebayes/skip_coverage`: skip alignments overlapping positions above this depth, or 0 for no limit (default: 0). This can shorten the runtime on collapsed repeats, but also removes data near those positions.
+- `freebayes/group_contigs_below`: contigs shorter than this many bases, such as unplaced scaffolds, are called in a single job (default: 1000000). Set it to 0 to call each contig in its own job. The setting only changes how the work is split, not the variants.
 
 Trimming removes adapters only, with no quality trimming.
 
@@ -112,7 +113,7 @@ bcftools view -T ^results/callability/{hap}.non_callable.bed results/variant_cal
 
 ### Resources
 
-Each contig is one freebayes job on one thread, and a contig is never split. The runtime depends on the largest or most repetitive contigs, and an assembly with many contigs creates many jobs, which adds scheduling overhead on a cluster. The uncompressed VCF of each contig stays on disk until the haplotype is merged.
+Each contig of at least `freebayes/group_contigs_below` bases is one freebayes job on one thread, and all shorter contigs share one more job. A contig is never split, so the runtime depends on the largest or most repetitive contigs. If most of an assembly is in contigs below the threshold, the shared job runs most of the genome on one thread, so lower the threshold. The uncompressed VCF of each job stays on disk until the haplotype is merged.
 
 
 GenMap indexing uses about 6 × the genome size in RAM, or 10 × for a FASTA file over 2 GB, according to the GenMap documentation. The mask needs a reference FASTA that is uncompressed or compressed with `bgzip`.

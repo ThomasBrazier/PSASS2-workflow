@@ -106,6 +106,11 @@ properties:
         minimum: 0
         description: skip alignments overlapping positions above this depth, or 0 for no limit
         default: 0
+      group_contigs_below:
+        type: integer
+        minimum: 0
+        description: contigs shorter than this many bases, such as unplaced scaffolds, are called in a single job, or 0 to call each contig in its own job
+        default: 1000000
 
 required:
   - sample_sheet

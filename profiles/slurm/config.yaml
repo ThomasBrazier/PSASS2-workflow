@@ -13,8 +13,8 @@
 # Submit jobs with sbatch instead of running them on the current machine.
 executor: slurm
 
-# Maximum number of Slurm jobs queued or running at the same time. A freebayes
-# job per contig can queue many jobs, so lower this if your cluster limits them.
+# Maximum number of Slurm jobs queued or running at the same time. Lower this if
+# your cluster limits them.
 jobs: 100
 
 # Create the conda environment of each rule. They are created on the machine
@@ -73,8 +73,12 @@ set-resources:
   genmap_map:
     mem_mb: 16000 * attempt
     runtime: 1440 * attempt
-  # One job per contig. Memory and time grow with the depth and repeats of the
-  # contig, so the largest contigs set these values.
+  # One job per large contig. Memory and time grow with the depth and repeats of
+  # the contig, so the largest contigs set these values.
   freebayes:
+    mem_mb: 8000 * attempt
+    runtime: 2880 * attempt
+  # One job for all contigs below freebayes/group_contigs_below.
+  freebayes_unplaced:
     mem_mb: 8000 * attempt
     runtime: 2880 * attempt

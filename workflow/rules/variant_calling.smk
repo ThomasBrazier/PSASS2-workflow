@@ -23,7 +23,7 @@ rule freebayes_reference:
         """
 
 
-# call variants of both pools jointly on one contig, as allele observation
+# call variants of both pools jointly on one large contig, as allele observation
 # counts per pool instead of genotypes
 # -----------------------------------------------------
 rule freebayes:
@@ -43,34 +43,57 @@ rule freebayes:
         # freebayes splits a region at its last colon, so the explicit range
         # keeps contig names that contain a colon in one piece
         region=lambda wildcards: f"{wildcards.contig}:0-",
-        min_alternate_fraction=lookup(
-            within=config, dpath="freebayes/min_alternate_fraction"
-        ),
-        min_alternate_count=lookup(
-            within=config, dpath="freebayes/min_alternate_count"
-        ),
-        min_base_quality=lookup(within=config, dpath="freebayes/min_base_quality"),
-        min_mapq=lookup(within=config, dpath="mapping_qc/min_mapq"),
-        use_best_n_alleles=lookup(within=config, dpath="freebayes/use_best_n_alleles"),
-        skip_coverage=lookup(within=config, dpath="freebayes/skip_coverage"),
+        options=get_freebayes_options,
     message:
         """--- Calling variants on contig {wildcards.contig} of {wildcards.hap} with freebayes."""
     shell:
         """
         freebayes -f {input.fasta} \
             -r {params.region:q} \
-            --pooled-continuous \
-            --min-alternate-fraction {params.min_alternate_fraction} \
-            --min-alternate-count {params.min_alternate_count} \
-            --min-base-quality {params.min_base_quality} \
-            --min-mapping-quality {params.min_mapq} \
-            --use-best-n-alleles {params.use_best_n_alleles} \
-            --skip-coverage {params.skip_coverage} \
+            {params.options} \
             {input.bams} >{output.vcf:q} 2>{log:q}
         """
 
 
-# merge the contigs of a haplotype in reference order
+# call variants on all small contigs of a haplotype in a single job, so that
+# a fragmented assembly doesn't need one cluster job per contig
+# -----------------------------------------------------
+rule freebayes_unplaced:
+    input:
+        fasta=rules.freebayes_reference.output.fasta,
+        fai=rules.freebayes_reference.output.fai,
+        genome=rules.genome_file.output.genome,
+        bams=expand("results/mapping/{pool}.{{hap}}.bam", pool=POOLS),
+        csis=expand("results/mapping/{pool}.{{hap}}.bam.csi", pool=POOLS),
+    output:
+        vcf=temp("results/variant_calling/contigs/{hap}.unplaced.vcf"),
+        bed=temp("results/variant_calling/contigs/{hap}.unplaced.bed"),
+    log:
+        "logs/freebayes/{hap}.unplaced.log",
+    conda:
+        "../envs/freebayes.yaml"
+    threads: 1
+    params:
+        group_below=lookup(within=config, dpath="freebayes/group_contigs_below"),
+        options=get_freebayes_options,
+    message:
+        """--- Calling variants on the small contigs of {wildcards.hap} with freebayes."""
+    shell:
+        """
+        (
+            awk -v below={params.group_below} \
+                'BEGIN {{FS = OFS = "\\t"}} $2 < below {{print $1, 0, $2}}' \
+                {input.genome} >{output.bed}
+            freebayes -f {input.fasta} \
+                -t {output.bed} \
+                {params.options} \
+                {input.bams} >{output.vcf}
+        ) 2>{log}
+        """
+
+
+# merge the variants of a haplotype, sorting because small contigs can sit
+# between large ones in the reference
 # -----------------------------------------------------
 rule freebayes_merge:
     input:
@@ -84,8 +107,9 @@ rule freebayes_merge:
         "logs/freebayes_merge/{hap}.log",
     conda:
         "../envs/bcftools.yaml"
-    threads: 4
+    threads: 2
     params:
+        group_below=lookup(within=config, dpath="freebayes/group_contigs_below"),
         # bcftools --threads counts threads in addition to its main one
         extra_threads=lambda wildcards, threads: threads - 1,
     message:
@@ -93,16 +117,20 @@ rule freebayes_merge:
     shell:
         # the list comes from the genome file because the paths of all contigs
         # of a fragmented assembly can exceed the length limit of a shell command;
-        # the index is a separate step because the one from bcftools concat
-        # --write-index finds no records in region queries
+        # the index is a separate step because the one from bcftools --write-index
+        # finds no records in region queries
         """
         (
-            awk -v dir=results/variant_calling/contigs/{wildcards.hap}/ \
-                'BEGIN {{FS = "\\t"}} {{print dir $1 ".vcf"}}' \
+            awk -v below={params.group_below} \
+                -v dir=results/variant_calling/contigs/{wildcards.hap}/ \
+                -v unplaced=results/variant_calling/contigs/{wildcards.hap}.unplaced.vcf \
+                'BEGIN {{FS = "\\t"}}
+                $2 >= below {{print dir $1 ".vcf"}}
+                $2 < below {{grouped = 1}}
+                END {{if (grouped) print unplaced}}' \
                 {input.genome} >{output.vcf_list}
-            bcftools concat --file-list {output.vcf_list} \
-                --threads {params.extra_threads} \
-                -O z -o {output.vcf}
+            bcftools concat --file-list {output.vcf_list} -O u \
+                | bcftools sort -T {resources.tmpdir}/bcftools.XXXXXX -O z -o {output.vcf}
             bcftools index --csi --threads {params.extra_threads} \
                 -o {output.csi} {output.vcf}
         ) 2>{log}
