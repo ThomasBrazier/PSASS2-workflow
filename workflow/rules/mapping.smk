@@ -22,7 +22,7 @@ rule minibwa_index:
         """
 
 
-# map a paired-end pool on a haplotype, then sort and index the alignments
+# map a paired-end pool on a haplotype, then sort, mark duplicates and index
 # -----------------------------------------------------
 rule minibwa_map:
     input:
@@ -31,6 +31,7 @@ rule minibwa_map:
     output:
         bam="results/mapping/{pool}.{hap}.bam",
         csi="results/mapping/{pool}.{hap}.bam.csi",
+        markdup_stats="results/mapping/{pool}.{hap}.markdup_stats.txt",
     log:
         "logs/minibwa_map/{pool}.{hap}.log",
     conda:
@@ -39,23 +40,25 @@ rule minibwa_map:
     params:
         prefix=lambda wildcards, input: input.index[0].removesuffix(".l2b"),
         read_group=lambda wildcards: rf"@RG\tID:{wildcards.pool}\tSM:{wildcards.pool}",
-        # samtools -@ counts threads in addition to its main one
-        map_threads=lambda wildcards, threads: max(1, threads - threads // 4),
-        sort_threads=lambda wildcards, threads: threads // 4,
+        # samtools -@ counts threads in addition to its main one, used by
+        # both samtools sort and samtools markdup
+        samtools_threads=lambda wildcards, threads: threads // 8,
+        map_threads=lambda wildcards, threads: max(1, threads - 2 * (threads // 8)),
     message:
-        """--- Mapping {wildcards.pool} pool on {wildcards.hap} with miniBWA."""
+        """--- Mapping {wildcards.pool} pool on {wildcards.hap} with miniBWA and marking duplicates."""
     shell:
-        """
-        (minibwa map \
-         -t {params.map_threads} \
-         -R '{params.read_group}' \
-         {params.prefix} \
-         {input.r1} \
-         {input.r2} \
-         | samtools sort \
-         -@ {params.sort_threads} \
-         -O bam \
-         --write-index \
-         -o {output.bam}##idx##{output.csi} \
-         -) 2> {log}
-        """
+        "(minibwa map"
+        " -t {params.map_threads}"
+        " -R '{params.read_group}'"
+        " {params.prefix}"
+        " {input.r1}"
+        " {input.r2}"
+        " | samtools fixmate -m -u - -"
+        " | samtools sort -@ {params.samtools_threads} -u -"
+        " | samtools markdup"
+        " -@ {params.samtools_threads}"
+        " -f {output.markdup_stats}"
+        " -O bam"
+        " --write-index"
+        " - {output.bam}##idx##{output.csi}"
+        ") 2> {log}"

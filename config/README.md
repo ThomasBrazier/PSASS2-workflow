@@ -4,7 +4,7 @@ This workflow maps paired-end short reads from a male and a female sequencing po
 The workflow is built using [snakemake](https://snakemake.readthedocs.io/en/stable/) and consists of the following steps:
 
 1. Index each haplotype reference (`minibwa index`)
-2. Map each pool on each haplotype (`minibwa map`), then sort and index the alignments (`samtools sort`)
+2. Map each pool on each haplotype (`minibwa map`), then sort, mark duplicates and index the alignments (`samtools fixmate`, `sort`, `markdup`)
 
 ## Running the workflow
 
@@ -24,10 +24,11 @@ The sample sheet linked in `config/config.yaml` (default: `config/samples.tsv`) 
 ### Output
 
 - `results/minibwa_index/{hap}.*`: miniBWA index of each haplotype
-- `results/mapping/{pool}.{hap}.bam`: coordinate-sorted alignments, with the pool name as read group ID and sample
+- `results/mapping/{pool}.{hap}.bam`: coordinate-sorted alignments with duplicates marked, with the pool name as read group ID and sample
 - `results/mapping/{pool}.{hap}.bam.csi`: index of the alignments
+- `results/mapping/{pool}.{hap}.markdup_stats.txt`: duplicate statistics from `samtools markdup`
 
-Duplicates are neither marked nor removed.
+Duplicates are flagged (SAM flag 1024) but kept in the BAM files. Optical duplicates are not distinguished from PCR duplicates.
 
 ### Resources
 
