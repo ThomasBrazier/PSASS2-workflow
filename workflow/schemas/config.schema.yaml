@@ -5,7 +5,6 @@ properties:
   sample_sheet:
     type: string
     description: path to sample sheet, mandatory
-    default: config/samples.tsv
 
   trimmomatic:
     type: object
