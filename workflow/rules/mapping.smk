@@ -44,7 +44,8 @@ rule minibwa_map:
         # samtools -@ counts threads in addition to its main one, used by
         # both samtools sort and samtools markdup
         samtools_threads=lambda wildcards, threads: threads // 8,
-        map_threads=lambda wildcards, threads: max(1, threads - 2 * (threads // 8)),
+        # the rest after the main threads of fixmate, sort and markdup
+        map_threads=lambda wildcards, threads: max(1, threads - 3 - 2 * (threads // 8)),
     message:
         """--- Mapping {wildcards.pool} pool on {wildcards.hap} with miniBWA and marking duplicates."""
     shell:

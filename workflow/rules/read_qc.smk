@@ -50,25 +50,25 @@ rule fastqc:
         "v7.6.0/bio/fastqc"
 
 
-# collect FastQC and Trimmomatic results in one report
+# collect read QC results in one report, available before any mapping
 # -----------------------------------------------------
-rule multiqc:
+rule multiqc_read_qc:
     input:
-        expand(
+        fastqc=expand(
             "results/fastqc/{stage}/{pool}_{read}_fastqc.zip",
             stage=STAGES,
             pool=POOLS,
             read=READS,
         ),
-        expand("results/trimmomatic/{pool}.trimmomatic.txt", pool=POOLS),
+        trimmomatic=expand("results/trimmomatic/{pool}.trimmomatic.txt", pool=POOLS),
+        config=workflow.source_path("../resources/multiqc_config.yaml"),
     output:
-        report="results/multiqc/multiqc_report.html",
+        report="results/multiqc/read_qc_report.html",
     log:
-        "logs/multiqc/multiqc.log",
+        "logs/multiqc/read_qc.log",
     params:
-        # --dirs keeps raw and trimmed results of a read as separate samples
-        extra="--verbose --dirs",
+        extra="--verbose",
     message:
-        """--- Generating MultiQC report."""
+        """--- Generating read QC MultiQC report."""
     wrapper:
         "v8.1.1/bio/multiqc"

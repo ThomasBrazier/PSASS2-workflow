@@ -9,6 +9,7 @@ properties:
 
   trimmomatic:
     type: object
+    default: {}
     properties:
       adapters:
         type: string
@@ -18,10 +19,22 @@ properties:
         type: integer
         description: read pairs with a read shorter than this after trimming are not used for mapping
         default: 36
-    required:
-      - adapters
-      - min_length
+
+  mapping_qc:
+    type: object
+    default: {}
+    properties:
+      min_mapq:
+        type: integer
+        minimum: 0
+        maximum: 255
+        description: minimum mapping quality of the reads counted in the depth report
+        default: 20
+      window_size:
+        type: integer
+        minimum: 1
+        description: size in bases of the windows of the coverage map along the genome
+        default: 10000
 
 required:
   - sample_sheet
-  - trimmomatic
