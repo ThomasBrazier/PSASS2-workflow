@@ -4,5 +4,4 @@ channels:
   - bioconda
   - nodefaults
 dependencies:
-  - minibwa=0.7
   - samtools=1.21
