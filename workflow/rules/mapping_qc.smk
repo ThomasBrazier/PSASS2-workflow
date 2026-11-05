@@ -7,6 +7,8 @@ rule samtools_stats:
         stats="results/mapping_qc/samtools_stats/{pool}.{hap}.stats.txt",
     log:
         "logs/samtools_stats/{pool}.{hap}.log",
+    benchmark:
+        "benchmarks/samtools_stats/{pool}.{hap}.tsv",
     conda:
         "../envs/samtools.yaml"
     threads: 4
@@ -36,6 +38,8 @@ rule mosdepth:
         regions_csi="results/mapping_qc/mosdepth/{pool}.{hap}.regions.bed.gz.csi",
     log:
         "logs/mosdepth/{pool}.{hap}.log",
+    benchmark:
+        "benchmarks/mosdepth/{pool}.{hap}.tsv",
     conda:
         "../envs/mosdepth.yaml"
     # mosdepth documents no benefit above 4 decompression threads
@@ -81,6 +85,8 @@ rule multiqc:
         report="results/multiqc/multiqc_report.html",
     log:
         "logs/multiqc/multiqc.log",
+    benchmark:
+        "benchmarks/multiqc/multiqc.tsv",
     params:
         extra="--verbose",
     message:

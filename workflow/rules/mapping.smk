@@ -7,6 +7,8 @@ rule minibwa_index:
         multiext("results/minibwa_index/{hap}", ".l2b", ".mbw"),
     log:
         "logs/minibwa_index/{hap}.log",
+    benchmark:
+        "benchmarks/minibwa_index/{hap}.tsv",
     conda:
         "../envs/minibwa.yaml"
     threads: 8
@@ -35,6 +37,8 @@ rule minibwa_map:
         markdup_stats="results/mapping/{pool}.{hap}.markdup_stats.txt",
     log:
         "logs/minibwa_map/{pool}.{hap}.log",
+    benchmark:
+        "benchmarks/minibwa_map/{pool}.{hap}.tsv",
     conda:
         "../envs/minibwa.yaml"
     threads: 16

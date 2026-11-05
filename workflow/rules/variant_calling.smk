@@ -9,6 +9,8 @@ checkpoint freebayes_chunks:
         chunks=directory("results/variant_calling/chunks/{hap}"),
     log:
         "logs/freebayes_chunks/{hap}.log",
+    benchmark:
+        "benchmarks/freebayes_chunks/{hap}.tsv",
     conda:
         "../envs/bedtools.yaml"
     threads: 1
@@ -47,6 +49,8 @@ rule freebayes:
         vcf=temp("results/variant_calling/chunk_vcfs/{hap}/{chunk}.vcf"),
     log:
         "logs/freebayes/{hap}/{chunk}.log",
+    benchmark:
+        "benchmarks/freebayes/{hap}/{chunk}.tsv",
     conda:
         "../envs/freebayes.yaml"
     threads: 1
@@ -91,6 +95,8 @@ rule freebayes_merge:
         vcf_list=temp("results/variant_calling/chunk_vcfs/{hap}.list"),
     log:
         "logs/freebayes_merge/{hap}.log",
+    benchmark:
+        "benchmarks/freebayes_merge/{hap}.tsv",
     conda:
         "../envs/bcftools.yaml"
     threads: 2

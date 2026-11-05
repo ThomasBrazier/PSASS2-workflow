@@ -9,9 +9,11 @@ run_test.sh
 results/**
 resources/**
 logs/**
+benchmarks/**
 .snakemake
 .snakemake/**
 .test/results/*
+.test/benchmarks/*
 workflow/notebooks/.ipynb_checkpoints/**
 **/.Rhistory
 **/*.Rproj
