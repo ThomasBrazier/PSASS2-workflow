@@ -15,16 +15,13 @@ wildcard_constraints:
     chunk=r"\d+",
 
 
-# read sample sheet
-samples = (
-    pd.read_csv(config["sample_sheet"], sep="\t", dtype=str)
-    .set_index(["pool", "lane"], drop=False)
-    .sort_index()
-)
-
-
-# validate sample sheet and config file
+# read and validate the sample sheet, before indexing on columns it may lack
+samples = pd.read_csv(config["sample_sheet"], sep="\t", dtype=str)
 validate(samples, schema="../schemas/samples.schema.yaml")
+samples = samples.set_index(["pool", "lane"], drop=False).sort_index()
+
+
+# validate config file
 validate(config, schema="../schemas/config.schema.yaml")
 
 

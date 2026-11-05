@@ -3,6 +3,7 @@
 # unplaced scaffolds, share chunk 000000
 # -----------------------------------------------------
 checkpoint freebayes_chunks:
+    """Split a haplotype into BED files to call separately. Contigs of at least group_contigs_below bases each get a chunk, and shorter contigs share chunk 000000."""
     input:
         genome=rules.genome_file.output.genome,
     output:
@@ -39,6 +40,7 @@ checkpoint freebayes_chunks:
 # counts per pool instead of genotypes
 # -----------------------------------------------------
 rule freebayes:
+    """Call variants of both pools jointly on one chunk with freebayes, in pooled-continuous mode. Reports allele observation counts per pool rather than genotypes."""
     input:
         fasta=rules.uncompressed_reference.output.fasta,
         fai=rules.uncompressed_reference.output.fai,
@@ -86,6 +88,7 @@ rule freebayes:
 # between long ones in the reference
 # -----------------------------------------------------
 rule freebayes_merge:
+    """Concatenate the chunk VCF files of a haplotype into one sorted, compressed and indexed VCF file."""
     input:
         vcfs=get_chunk_vcfs,
         chunks=rules.freebayes_chunks.output.chunks,

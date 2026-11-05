@@ -2,6 +2,7 @@
 # because R1 and R2 list the lanes in the same order
 # -----------------------------------------------------
 rule merge_lanes:
+    """Concatenate one read file across the lanes of a pool. Only runs for pools with several lanes, and the merged file is deleted once it has been trimmed and is no longer needed."""
     input:
         get_lane_fastqs,
     output:
@@ -20,6 +21,7 @@ rule merge_lanes:
 # remove adapters from a paired-end pool
 # -----------------------------------------------------
 rule trimmomatic:
+    """Remove adapters from the paired reads of a pool, with no quality trimming. Read pairs with a read shorter than min_length are not used for mapping."""
     input:
         unpack(get_fastq),
     output:
@@ -55,6 +57,7 @@ rule trimmomatic:
 # check read quality of each lane, so a bad lane stays visible after merging
 # -----------------------------------------------------
 rule fastqc_raw:
+    """Report the quality of one read file of one lane, before merging and trimming."""
     input:
         fastq=get_raw_fastq,
     output:
@@ -76,6 +79,7 @@ rule fastqc_raw:
 # check read quality of each pool after trimming
 # -----------------------------------------------------
 rule fastqc_trimmed:
+    """Report the quality of one read file of a pool after trimming."""
     input:
         fastq="results/trimmomatic/{pool}_{read}.paired.fastq.gz",
     output:
@@ -97,6 +101,7 @@ rule fastqc_trimmed:
 # collect read QC results in one report, available before any mapping
 # -----------------------------------------------------
 rule multiqc_read_qc:
+    """Collect the FastQC and Trimmomatic results in one report, which can be built before any mapping."""
     input:
         fastqc=[
             *RAW_FASTQC_ZIPS,

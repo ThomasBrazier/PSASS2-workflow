@@ -1,6 +1,7 @@
 # collect alignment metrics on all reads
 # -----------------------------------------------------
 rule samtools_stats:
+    """Report alignment metrics of a pool on a haplotype, counting all reads."""
     input:
         bam=rules.minibwa_map.output.bam,
     output:
@@ -27,6 +28,7 @@ rule samtools_stats:
 # measure depth on non-duplicate reads with a good mapping quality
 # -----------------------------------------------------
 rule mosdepth:
+    """Measure the depth of a pool on a haplotype, overall and in fixed windows. Only counts non-duplicate reads that reach min_mapq."""
     input:
         bam=rules.minibwa_map.output.bam,
         csi=rules.minibwa_map.output.csi,
@@ -66,6 +68,7 @@ rule mosdepth:
 # collect read and mapping QC results in one report
 # -----------------------------------------------------
 rule multiqc:
+    """Collect the read and mapping QC results in one report."""
     input:
         rules.multiqc_read_qc.input.fastqc,
         rules.multiqc_read_qc.input.trimmomatic,
