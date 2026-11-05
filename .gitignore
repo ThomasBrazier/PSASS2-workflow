@@ -2,6 +2,9 @@
 __pycache__/
 *.py[codz]
 *$py.class
+data/
+config/samples_*.tsv
+run_test.sh
 
 results/**
 resources/**
