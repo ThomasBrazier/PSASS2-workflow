@@ -1,3 +1,5 @@
-pool	fastq_R1	fastq_R2	hap1_fasta	hap2_fasta
-male
-female
+pool	lane	fastq_R1	fastq_R2	hap1_fasta	hap2_fasta
+male	L001	path/to/male_L001_R1.fastq.gz	path/to/male_L001_R2.fastq.gz	path/to/hap1.fa	path/to/hap2.fa
+male	L002	path/to/male_L002_R1.fastq.gz	path/to/male_L002_R2.fastq.gz	path/to/hap1.fa	path/to/hap2.fa
+female	L001	path/to/female_L001_R1.fastq.gz	path/to/female_L001_R2.fastq.gz	path/to/hap1.fa	path/to/hap2.fa
+female	L002	path/to/female_L002_R1.fastq.gz	path/to/female_L002_R2.fastq.gz	path/to/hap1.fa	path/to/hap2.fa

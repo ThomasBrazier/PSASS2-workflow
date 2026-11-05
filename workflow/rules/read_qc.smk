@@ -1,3 +1,20 @@
+# concatenate the lanes of a pool, which keeps read pairs in the same order
+# because R1 and R2 list the lanes in the same order
+# -----------------------------------------------------
+rule merge_lanes:
+    input:
+        get_lane_fastqs,
+    output:
+        temp("results/merged_fastq/{pool}_{read}.fastq.gz"),
+    log:
+        "logs/merge_lanes/{pool}_{read}.log",
+    threads: 1
+    message:
+        """--- Merging lanes of {wildcards.pool} {wildcards.read} reads."""
+    shell:
+        "cat {input} >{output} 2>{log}"
+
+
 # remove adapters from a paired-end pool
 # -----------------------------------------------------
 rule trimmomatic:
@@ -31,21 +48,40 @@ rule trimmomatic:
         """
 
 
-# check read quality before and after trimming
+# check read quality of each lane, so a bad lane stays visible after merging
 # -----------------------------------------------------
-rule fastqc:
+rule fastqc_raw:
     input:
-        fastq=get_qc_fastq,
+        fastq=get_raw_fastq,
     output:
-        html="results/fastqc/{stage}/{pool}_{read}_fastqc.html",
-        zip="results/fastqc/{stage}/{pool}_{read}_fastqc.zip",
+        html="results/fastqc/raw/{pool}_{lane}_{read}_fastqc.html",
+        zip="results/fastqc/raw/{pool}_{lane}_{read}_fastqc.zip",
     log:
-        "logs/fastqc/{stage}/{pool}_{read}.log",
+        "logs/fastqc/raw/{pool}_{lane}_{read}.log",
     threads: 1
     params:
         extra="--quiet",
     message:
-        """--- Checking {wildcards.stage} {wildcards.pool} {wildcards.read} reads with FastQC."""
+        """--- Checking raw {wildcards.pool} {wildcards.lane} {wildcards.read} reads with FastQC."""
+    wrapper:
+        "v7.6.0/bio/fastqc"
+
+
+# check read quality of each pool after trimming
+# -----------------------------------------------------
+rule fastqc_trimmed:
+    input:
+        fastq="results/trimmomatic/{pool}_{read}.paired.fastq.gz",
+    output:
+        html="results/fastqc/trimmed/{pool}_{read}_fastqc.html",
+        zip="results/fastqc/trimmed/{pool}_{read}_fastqc.zip",
+    log:
+        "logs/fastqc/trimmed/{pool}_{read}.log",
+    threads: 1
+    params:
+        extra="--quiet",
+    message:
+        """--- Checking trimmed {wildcards.pool} {wildcards.read} reads with FastQC."""
     wrapper:
         "v7.6.0/bio/fastqc"
 
@@ -54,12 +90,14 @@ rule fastqc:
 # -----------------------------------------------------
 rule multiqc_read_qc:
     input:
-        fastqc=expand(
-            "results/fastqc/{stage}/{pool}_{read}_fastqc.zip",
-            stage=STAGES,
-            pool=POOLS,
-            read=READS,
-        ),
+        fastqc=[
+            *RAW_FASTQC_ZIPS,
+            *expand(
+                "results/fastqc/trimmed/{pool}_{read}_fastqc.zip",
+                pool=POOLS,
+                read=READS,
+            ),
+        ],
         trimmomatic=expand("results/trimmomatic/{pool}.trimmomatic.txt", pool=POOLS),
         config=workflow.source_path("../resources/multiqc_config.yaml"),
     output:

@@ -20,7 +20,7 @@ jobs: 100
 # Create the conda environment of each rule. They are created on the machine
 # that runs Snakemake, which needs internet access and a filesystem shared with
 # the compute nodes. The MultiQC rules also run on that machine.
-# The fastqc rule uses a Snakemake wrapper, whose script is downloaded from GitHub
+# The FastQC rules use a Snakemake wrapper, whose script is downloaded from GitHub
 # when the job runs. If compute nodes have no internet access, point
 # --wrapper-prefix to a local copy of the snakemake-wrappers repository.
 software-deployment-method: conda
@@ -67,7 +67,9 @@ default-resources:
 set-resources:
   # FastQC refuses more than 10000 MB, after the fastqc wrapper removes 10 %, so
   # retries stop at this cap.
-  fastqc:
+  fastqc_raw:
+    mem_mb: min(4000 * attempt, 11000)
+  fastqc_trimmed:
     mem_mb: min(4000 * attempt, 11000)
   # miniBWA documents about 18 x the genome size.
   minibwa_index:

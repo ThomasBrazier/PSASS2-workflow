@@ -1,5 +1,5 @@
 $schema: "https://json-schema.org/draft/2020-12/schema"
-description: entries for the sample sheet, one row per sequencing pool
+description: entries for the sample sheet, one row per sequencing lane of a pool
 properties:
   pool:
     type: string
@@ -7,12 +7,18 @@ properties:
       - male
       - female
     description: name of the sequencing pool
+  lane:
+    type: string
+    pattern: "^[A-Za-z0-9-]+$"
+    description: name of the sequencing lane, unique within a pool, made of letters, digits and hyphens
   fastq_R1:
     type: string
-    description: path to the FASTQ file of read 1
+    pattern: "\\.gz$"
+    description: path to the gzipped FASTQ file of read 1
   fastq_R2:
     type: string
-    description: path to the FASTQ file of read 2
+    pattern: "\\.gz$"
+    description: path to the gzipped FASTQ file of read 2
   hap1_fasta:
     type: string
     description: path to the FASTA file of haplotype 1, identical for both pools
@@ -22,6 +28,7 @@ properties:
 
 required:
   - pool
+  - lane
   - fastq_R1
   - fastq_R2
   - hap1_fasta

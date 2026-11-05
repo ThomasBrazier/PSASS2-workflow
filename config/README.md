@@ -3,8 +3,8 @@
 This workflow maps paired-end short reads from a male and a female sequencing pool on two haplotype reference genomes.
 The workflow is built using [snakemake](https://snakemake.readthedocs.io/en/stable/) and consists of the following steps:
 
-1. Remove adapters from the reads (`Trimmomatic`)
-2. Check read quality before and after trimming (`FastQC`), and collect the results in a read QC report (`MultiQC`)
+1. Merge the lanes of each pool and remove adapters from the reads (`cat`, `Trimmomatic`)
+2. Check read quality of each lane before trimming and of each pool after trimming (`FastQC`), and collect the results in a read QC report (`MultiQC`)
 3. Index each haplotype reference (`minibwa index`)
 4. Map the trimmed reads of each pool on each haplotype (`minibwa map`), then sort, mark duplicates and index the alignments (`samtools fixmate`, `sort`, `markdup`)
 5. Report alignment metrics (`samtools stats`) and depth (`mosdepth`), and collect all read and mapping QC results in one report (`MultiQC`)
@@ -16,14 +16,18 @@ The workflow is built using [snakemake](https://snakemake.readthedocs.io/en/stab
 
 ### Input data
 
-The sample sheet linked in `config/config.yaml` (default: `config/samples.tsv`) is a tab-separated table with exactly one row per pool:
+The sample sheet linked in `config/config.yaml` (default: `config/samples.tsv`) is a tab-separated table with one row per sequencing lane of a pool:
 
-| pool   | fastq_R1                 | fastq_R2                 | hap1_fasta   | hap2_fasta   |
-| ------ | ------------------------ | ------------------------ | ------------ | ------------ |
-| male   | path/male_R1.fastq.gz    | path/male_R2.fastq.gz    | path/hap1.fa | path/hap2.fa |
-| female | path/female_R1.fastq.gz  | path/female_R2.fastq.gz  | path/hap1.fa | path/hap2.fa |
+| pool   | lane | fastq_R1                     | fastq_R2                     | hap1_fasta   | hap2_fasta   |
+| ------ | ---- | ---------------------------- | ---------------------------- | ------------ | ------------ |
+| male   | L001 | path/male_L001_R1.fastq.gz   | path/male_L001_R2.fastq.gz   | path/hap1.fa | path/hap2.fa |
+| male   | L002 | path/male_L002_R1.fastq.gz   | path/male_L002_R2.fastq.gz   | path/hap1.fa | path/hap2.fa |
+| female | L001 | path/female_L001_R1.fastq.gz | path/female_L001_R2.fastq.gz | path/hap1.fa | path/hap2.fa |
 
-- `pool` must be `male` or `female`.
+- `pool` must be `male` or `female`, and each pool needs at least one row.
+- `lane` names a lane within its pool, using letters, digits and hyphens. A pool sequenced once still needs a `lane` value.
+- FASTQ files must be gzipped (`.gz`), and each file can only be listed once.
+- The lanes of a pool are concatenated before trimming, in the sorted order of `lane`. Everything after trimming is per pool, so the read group doesn't record the lane.
 - Both pools must use the same `hap1_fasta` and the same `hap2_fasta`.
 - Relative paths are resolved from the working directory of the run.
 
@@ -56,7 +60,9 @@ Trimming removes adapters only, with no quality trimming.
 
 - `results/multiqc/read_qc_report.html`: read QC results of both pools. To check them before mapping, run `snakemake results/multiqc/read_qc_report.html`.
 - `results/multiqc/multiqc_report.html`: read and mapping QC results of both pools
-- `results/fastqc/{raw,trimmed}/{pool}_{R1,R2}_fastqc.{html,zip}`: FastQC reports
+- `results/fastqc/raw/{pool}_{lane}_{R1,R2}_fastqc.{html,zip}`: FastQC reports of each lane before trimming
+- `results/fastqc/trimmed/{pool}_{R1,R2}_fastqc.{html,zip}`: FastQC reports of each pool after trimming
+- `results/merged_fastq/{pool}_{R1,R2}.fastq.gz`: merged reads of a pool with several lanes, deleted once they have been trimmed
 - `results/trimmomatic/{pool}_{R1,R2}.paired.fastq.gz`: trimmed reads used for mapping. These take about as much disk as the raw reads.
 - `results/trimmomatic/{pool}.trimmomatic.txt`: Trimmomatic report
 - `results/minibwa_index/{hap}.*`: miniBWA index of each haplotype
