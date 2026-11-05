@@ -18,6 +18,7 @@ workflow/notebooks/.ipynb_checkpoints/**
 **/.Rproj.user/**
 **/.RData
 **/Rplots.pdf
+log/
 
 .claude/
 .devcontainer/
