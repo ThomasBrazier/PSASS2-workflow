@@ -1,5 +1,3 @@
-# index a haplotype reference with miniBWA
-# -----------------------------------------------------
 rule minibwa_index:
     """Build the miniBWA index of a haplotype reference."""
     input:
@@ -25,8 +23,6 @@ rule minibwa_index:
         """
 
 
-# map a paired-end pool on a haplotype, then sort, mark duplicates and index
-# -----------------------------------------------------
 rule minibwa_map:
     """Map the trimmed reads of a pool on a haplotype, then sort by coordinate and mark duplicates. Duplicates are flagged and kept in the BAM file."""
     input:

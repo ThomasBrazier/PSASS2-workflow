@@ -1,6 +1,5 @@
 # copy a haplotype reference for the tools that can't read a compressed FASTA:
 # GenMap rejects it, and freebayes also writes a missing .fai next to its input
-# -----------------------------------------------------
 rule uncompressed_reference:
     """Write a temporary uncompressed and indexed copy of a haplotype reference, used by GenMap and freebayes."""
     input:
@@ -27,7 +26,6 @@ rule uncompressed_reference:
 
 
 # classify depth along the genome, with the same reads as the depth report
-# -----------------------------------------------------
 rule mosdepth_quantize:
     """Classify each base of a haplotype as no, low, callable or high coverage in a pool. High coverage starts at max_depth_factor times the mean depth of the pool."""
     input:
@@ -81,8 +79,6 @@ rule mosdepth_quantize:
         """
 
 
-# index a haplotype reference with GenMap
-# -----------------------------------------------------
 rule genmap_index:
     """Build the GenMap index of a haplotype reference."""
     input:
@@ -110,8 +106,6 @@ rule genmap_index:
         """
 
 
-# compute the mappability of each k-mer of a haplotype
-# -----------------------------------------------------
 rule genmap_map:
     """Compute the mappability of each k-mer of a haplotype as a temporary bedGraph file."""
     input:
@@ -141,8 +135,6 @@ rule genmap_map:
         """
 
 
-# keep the mappable regions of a haplotype
-# -----------------------------------------------------
 rule mappable_bed:
     """Keep the regions of a haplotype that reach the minimum mappability. Regions separated by at most the merge distance are joined."""
     input:
@@ -169,8 +161,6 @@ rule mappable_bed:
         """
 
 
-# list the contigs of a haplotype and their lengths
-# -----------------------------------------------------
 rule genome_file:
     """List the contigs of a haplotype and their lengths."""
     input:
@@ -198,7 +188,6 @@ rule genome_file:
 
 # mask what is not callable, keeping regions covered in a single pool because
 # sex-specific sequence has almost no reads in the other pool
-# -----------------------------------------------------
 rule non_callable_mask:
     """Write the callable regions of a haplotype and their complement, the non-callable mask. A callable base is mappable, reaches min_depth in at least one pool, and is not at high coverage in either pool."""
     input:

@@ -56,6 +56,11 @@ def read_names(path: Path) -> list[str]:
     return [line[1:].rsplit("/", 1)[0] for line in lines[::4]]
 
 
+def drop_pool(sheet: str, pool: str) -> str:
+    lines = sheet.splitlines(keepends=True)
+    return "".join(line for line in lines if not line.startswith(f"{pool}\t"))
+
+
 def drop_column(sheet: str, column: int) -> str:
     rows = [line.split("\t") for line in sheet.splitlines()]
     return "\n".join("\t".join(r[:column] + r[column + 1 :]) for r in rows) + "\n"
@@ -65,11 +70,7 @@ def drop_column(sheet: str, column: int) -> str:
     ("edit", "message"),
     [
         pytest.param(
-            lambda s: "".join(
-                line
-                for line in s.splitlines(keepends=True)
-                if not line.startswith("female")
-            ),
+            lambda s: drop_pool(s, "female"),
             "no rows for pool: female",
             id="missing_pool",
         ),

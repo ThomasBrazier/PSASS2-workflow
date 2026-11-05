@@ -1,7 +1,3 @@
-# split a haplotype into chunks to call separately: each contig of at least
-# group_contigs_below bases is its own chunk, and all shorter contigs, such as
-# unplaced scaffolds, share chunk 000000
-# -----------------------------------------------------
 checkpoint freebayes_chunks:
     """Split a haplotype into BED files to call separately. Contigs of at least group_contigs_below bases each get a chunk, and shorter contigs share chunk 000000."""
     input:
@@ -36,9 +32,6 @@ checkpoint freebayes_chunks:
         """
 
 
-# call variants of both pools jointly on one chunk, as allele observation
-# counts per pool instead of genotypes
-# -----------------------------------------------------
 rule freebayes:
     """Call variants of both pools jointly on one chunk with freebayes, in pooled-continuous mode. Reports allele observation counts per pool rather than genotypes."""
     input:
@@ -86,7 +79,6 @@ rule freebayes:
 
 # merge the chunks of a haplotype, sorting because short contigs can sit
 # between long ones in the reference
-# -----------------------------------------------------
 rule freebayes_merge:
     """Concatenate the chunk VCF files of a haplotype into one sorted, compressed and indexed VCF file."""
     input:

@@ -25,35 +25,36 @@ samples = samples.set_index(["pool", "lane"], drop=False).sort_index()
 validate(config, schema="../schemas/config.schema.yaml")
 
 
-missing_pools = set(POOLS) - set(samples["pool"])
-if missing_pools:
-    raise ValueError(
-        f"{config['sample_sheet']}: no rows for pool: "
-        f"{', '.join(sorted(missing_pools))}"
-    )
+def find_sample_sheet_problems(samples):
+    """Return what the schema can't check and would make a sample sheet unusable."""
+    problems = []
 
-duplicate_lanes = samples.index[samples.index.duplicated()]
-if not duplicate_lanes.empty:
-    raise ValueError(
-        f"{config['sample_sheet']}: lane listed more than once: "
-        f"{', '.join(f'{pool} {lane}' for pool, lane in duplicate_lanes)}"
-    )
+    missing_pools = set(POOLS) - set(samples["pool"])
+    if missing_pools:
+        problems.append(f"no rows for pool: {', '.join(sorted(missing_pools))}")
 
-# a FASTQ file listed twice would silently double-count its reads
-fastq_paths = pd.concat([samples["fastq_R1"], samples["fastq_R2"]])
-duplicate_fastqs = fastq_paths[fastq_paths.duplicated()]
-if not duplicate_fastqs.empty:
-    raise ValueError(
-        f"{config['sample_sheet']}: FASTQ file listed more than once: "
-        f"{', '.join(duplicate_fastqs)}"
-    )
+    duplicate_lanes = samples.index[samples.index.duplicated()]
+    if not duplicate_lanes.empty:
+        lanes = ", ".join(f"{pool} {lane}" for pool, lane in duplicate_lanes)
+        problems.append(f"lane listed more than once: {lanes}")
 
-for hap in HAPLOTYPES:
-    if samples[f"{hap}_fasta"].nunique() != 1:
-        raise ValueError(
-            f"{config['sample_sheet']}: both pools must use the same "
-            f"{hap}_fasta, found: {', '.join(samples[f'{hap}_fasta'])}"
-        )
+    # a FASTQ file listed twice would silently double-count its reads
+    fastq_paths = pd.concat([samples["fastq_R1"], samples["fastq_R2"]])
+    duplicate_fastqs = fastq_paths[fastq_paths.duplicated()]
+    if not duplicate_fastqs.empty:
+        problems.append(f"FASTQ file listed more than once: {', '.join(duplicate_fastqs)}")
+
+    for hap in HAPLOTYPES:
+        fastas = samples[f"{hap}_fasta"].unique()
+        if len(fastas) != 1:
+            problems.append(f"all rows must use the same {hap}_fasta, found: {', '.join(fastas)}")
+
+    return problems
+
+
+sample_sheet_problems = find_sample_sheet_problems(samples)
+if sample_sheet_problems:
+    raise ValueError(f"{config['sample_sheet']}: {'; '.join(sample_sheet_problems)}")
 
 
 RAW_FASTQC_ZIPS = [
@@ -63,12 +64,12 @@ RAW_FASTQC_ZIPS = [
 ]
 
 
-def get_lane_fastqs(wildcards):
+def get_fastqs_to_merge(wildcards):
     """Return the FASTQ paths of a read in each lane of a pool, in lane order."""
     return samples.loc[wildcards.pool][f"fastq_{wildcards.read}"].tolist()
 
 
-def get_fastq(wildcards):
+def get_fastqs_to_trim(wildcards):
     """Return the paired FASTQ paths to trim, merged if a pool has several lanes."""
     lanes = samples.loc[wildcards.pool]
     if len(lanes) == 1:
@@ -79,7 +80,7 @@ def get_fastq(wildcards):
     }
 
 
-def get_raw_fastq(wildcards):
+def get_lane_fastq(wildcards):
     """Return the FASTQ path of a read in one lane of a pool."""
     return samples.loc[(wildcards.pool, wildcards.lane), f"fastq_{wildcards.read}"]
 
