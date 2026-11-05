@@ -15,3 +15,20 @@ This should explain the respective entry, indicate what kind of values can be us
 To this end, it is often helpful to provide links to relevant documentation pages, either from snakemake, a snakemake plugin or a specific cluster environment.
 
 In general, we welcome pull requests for 3rd-party workflows you are working with to include such a profile for your specific compute environment.
+
+## Submitting to Slurm
+
+`profiles/slurm/submit.sh` runs the Snakemake controller as a Slurm job, so a run survives logging out. Run it from the root of the repository:
+
+```bash
+mkdir -p logs
+sbatch --partition=YOUR_PARTITION --account=YOUR_ACCOUNT profiles/slurm/submit.sh
+```
+
+Arguments after the script name go to Snakemake, and the controller log is written to `logs/snakemake-<job id>.log`. Check that the time limit in the script fits your partition, because the controller must outlast the whole run.
+
+The controller creates the conda environments, so it needs internet access from the node it runs on. If compute nodes have none, create the environments first on a login node:
+
+```bash
+snakemake --workflow-profile profiles/slurm --conda-create-envs-only
+```
