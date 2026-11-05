@@ -9,6 +9,8 @@ rule uncompressed_reference:
         fai=temp("results/reference/{hap}.fa.fai"),
     log:
         "logs/uncompressed_reference/{hap}.log",
+    benchmark:
+        "benchmarks/uncompressed_reference/{hap}.tsv",
     conda:
         "../envs/samtools.yaml"
     threads: 1
@@ -39,6 +41,8 @@ rule mosdepth_quantize:
         ),
     log:
         "logs/mosdepth_quantize/{pool}.{hap}.log",
+    benchmark:
+        "benchmarks/mosdepth_quantize/{pool}.{hap}.tsv",
     conda:
         "../envs/mosdepth.yaml"
     # mosdepth documents no benefit above 4 decompression threads
@@ -56,20 +60,22 @@ rule mosdepth_quantize:
         """--- Classifying depth of {wildcards.pool} pool on {wildcards.hap}."""
     shell:
         """
-        upper=$(awk -F'\\t' '$1 == "total" {{printf "%.0f", $4 * {params.max_depth_factor}}}' {input.summary})
-        if [ "$upper" -le {params.min_depth} ]; then
-            echo "{wildcards.pool} on {wildcards.hap}: the maximum depth ($upper) is not above callability/min_depth ({params.min_depth})" >&2
-            exit 1
-        fi
+        (
+            upper=$(awk -F'\\t' '$1 == "total" {{printf "%.0f", $4 * {params.max_depth_factor}}}' {input.summary})
+            if [ "$upper" -le {params.min_depth} ]; then
+                echo "{wildcards.pool} on {wildcards.hap}: the maximum depth ($upper) is not above callability/min_depth ({params.min_depth})" >&2
+                exit 1
+            fi
 
-        export MOSDEPTH_Q0=NO_COVERAGE
-        export MOSDEPTH_Q1=LOW_COVERAGE
-        export MOSDEPTH_Q2=CALLABLE
-        export MOSDEPTH_Q3=HIGH_COVERAGE
-        mosdepth -t {params.extra_threads} -n -Q {params.min_mapq} \
-            --quantize 0:1:{params.min_depth}:$upper: \
-            {params.prefix} \
-            {input.bam} >{log} 2>&1
+            export MOSDEPTH_Q0=NO_COVERAGE
+            export MOSDEPTH_Q1=LOW_COVERAGE
+            export MOSDEPTH_Q2=CALLABLE
+            export MOSDEPTH_Q3=HIGH_COVERAGE
+            mosdepth -t {params.extra_threads} -n -Q {params.min_mapq} \
+                --quantize 0:1:{params.min_depth}:$upper: \
+                {params.prefix} \
+                {input.bam}
+        ) >{log} 2>&1
         """
 
 
@@ -82,6 +88,8 @@ rule genmap_index:
         index=directory("results/genmap_index/{hap}"),
     log:
         "logs/genmap_index/{hap}.log",
+    benchmark:
+        "benchmarks/genmap_index/{hap}.tsv",
     conda:
         "../envs/genmap.yaml"
     threads: 1
@@ -92,8 +100,10 @@ rule genmap_index:
         """--- Indexing {wildcards.hap} with GenMap."""
     shell:
         """
-        mkdir -p {output.index}
-        genmap index -F {input.fasta} -I {params.index} >{log} 2>&1
+        (
+            mkdir -p {output.index}
+            genmap index -F {input.fasta} -I {params.index}
+        ) >{log} 2>&1
         """
 
 
@@ -106,6 +116,8 @@ rule genmap_map:
         bedgraph=temp("results/mappability/{hap}.bedgraph"),
     log:
         "logs/genmap_map/{hap}.log",
+    benchmark:
+        "benchmarks/genmap_map/{hap}.tsv",
     conda:
         "../envs/genmap.yaml"
     threads: 8
@@ -134,6 +146,8 @@ rule mappable_bed:
         mappable="results/mappability/{hap}.mappable.bed",
     log:
         "logs/mappable_bed/{hap}.log",
+    benchmark:
+        "benchmarks/mappable_bed/{hap}.tsv",
     conda:
         "../envs/bedtools.yaml"
     threads: 1
@@ -160,6 +174,8 @@ rule genome_file:
         fai=temp("results/callability/{hap}.fai"),
     log:
         "logs/genome_file/{hap}.log",
+    benchmark:
+        "benchmarks/genome_file/{hap}.tsv",
     conda:
         "../envs/samtools.yaml"
     threads: 1
@@ -167,8 +183,10 @@ rule genome_file:
         """--- Listing contig lengths of {wildcards.hap}."""
     shell:
         """
-        samtools faidx --fai-idx {output.fai} {input.fasta} 2>{log}
-        cut -f1,2 {output.fai} >{output.genome}
+        (
+            samtools faidx --fai-idx {output.fai} {input.fasta}
+            cut -f1,2 {output.fai} >{output.genome}
+        ) 2>{log}
         """
 
 
@@ -190,6 +208,8 @@ rule non_callable_mask:
         high_any=temp("results/callability/{hap}.high_any.bed"),
     log:
         "logs/non_callable_mask/{hap}.log",
+    benchmark:
+        "benchmarks/non_callable_mask/{hap}.tsv",
     conda:
         "../envs/bedtools.yaml"
     threads: 1

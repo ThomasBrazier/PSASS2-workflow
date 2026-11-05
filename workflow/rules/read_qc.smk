@@ -8,6 +8,8 @@ rule merge_lanes:
         temp("results/merged_fastq/{pool}_{read}.fastq.gz"),
     log:
         "logs/merge_lanes/{pool}_{read}.log",
+    benchmark:
+        "benchmarks/merge_lanes/{pool}_{read}.tsv",
     threads: 1
     message:
         """--- Merging lanes of {wildcards.pool} {wildcards.read} reads."""
@@ -29,6 +31,8 @@ rule trimmomatic:
         report="results/trimmomatic/{pool}.trimmomatic.txt",
     log:
         "logs/trimmomatic/{pool}.log",
+    benchmark:
+        "benchmarks/trimmomatic/{pool}.tsv",
     conda:
         "../envs/trimmomatic.yaml"
     threads: 8
@@ -58,6 +62,8 @@ rule fastqc_raw:
         zip="results/fastqc/raw/{pool}_{lane}_{read}_fastqc.zip",
     log:
         "logs/fastqc/raw/{pool}_{lane}_{read}.log",
+    benchmark:
+        "benchmarks/fastqc/raw/{pool}_{lane}_{read}.tsv",
     threads: 1
     params:
         extra="--quiet",
@@ -77,6 +83,8 @@ rule fastqc_trimmed:
         zip="results/fastqc/trimmed/{pool}_{read}_fastqc.zip",
     log:
         "logs/fastqc/trimmed/{pool}_{read}.log",
+    benchmark:
+        "benchmarks/fastqc/trimmed/{pool}_{read}.tsv",
     threads: 1
     params:
         extra="--quiet",
@@ -104,6 +112,8 @@ rule multiqc_read_qc:
         report="results/multiqc/read_qc_report.html",
     log:
         "logs/multiqc/read_qc.log",
+    benchmark:
+        "benchmarks/multiqc/read_qc.tsv",
     params:
         extra="--verbose",
     message:

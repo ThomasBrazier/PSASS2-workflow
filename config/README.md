@@ -79,6 +79,8 @@ Trimming removes adapters only, with no quality trimming.
 - `results/genmap_index/{hap}/`: GenMap index of a haplotype
 - `results/variant_calling/{hap}.vcf.gz`: variants of both pools on a haplotype, one sample per pool. The index is alongside it (`.csi`).
 - `results/variant_calling/chunks/{hap}/{chunk}.bed`: regions of each freebayes chunk, where chunk `000000` holds the contigs below `freebayes/group_contigs_below`
+- `logs/{rule}/*.log`: log of each job
+- `benchmarks/{rule}/*.tsv`: runtime and peak memory of each job, in a file named like its log. `s` is the runtime in seconds and `max_rss` the peak memory in MB. Use these to adjust the resources in a profile.
 
 Duplicates are flagged (SAM flag 1024) but kept in the BAM files. Optical duplicates are not distinguished from PCR duplicates.
 
