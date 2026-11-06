@@ -40,6 +40,10 @@ rule minibwa_map:
     conda:
         "../envs/minibwa.yaml"
     threads: 16
+    # samtools sort writes its temporary files (samtools.*.tmp.*.bam) in the
+    # working directory, the shadow directory is removed with them
+    shadow:
+        "minimal"
     params:
         prefix=lambda wildcards, input: input.index[0].removesuffix(".l2b"),
         read_group=lambda wildcards: rf"@RG\tID:{wildcards.pool}\tSM:{wildcards.pool}",
