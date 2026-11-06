@@ -5,6 +5,8 @@ __pycache__/
 data/
 config/samples_*.tsv
 run_test.sh
+.claude/
+.devcontainer/
 
 results/**
 resources/**

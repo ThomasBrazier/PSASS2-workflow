@@ -1,6 +1,5 @@
-# index a haplotype reference with miniBWA
-# -----------------------------------------------------
 rule minibwa_index:
+    """Build the miniBWA index of a haplotype reference."""
     input:
         fasta=get_haplotype_fasta,
     output:
@@ -24,9 +23,8 @@ rule minibwa_index:
         """
 
 
-# map a paired-end pool on a haplotype, then sort, mark duplicates and index
-# -----------------------------------------------------
 rule minibwa_map:
+    """Map the trimmed reads of a pool on a haplotype, then sort by coordinate and mark duplicates. Duplicates are flagged and kept in the BAM file."""
     input:
         r1=rules.trimmomatic.output.r1,
         r2=rules.trimmomatic.output.r2,
@@ -42,6 +40,10 @@ rule minibwa_map:
     conda:
         "../envs/minibwa.yaml"
     threads: 16
+    # samtools sort writes its temporary files (samtools.*.tmp.*.bam) in the
+    # working directory, the shadow directory is removed with them
+    shadow:
+        "minimal"
     params:
         prefix=lambda wildcards, input: input.index[0].removesuffix(".l2b"),
         read_group=lambda wildcards: rf"@RG\tID:{wildcards.pool}\tSM:{wildcards.pool}",

@@ -1,4 +1,4 @@
-name: minibwa
+name: samtools
 channels:
   - conda-forge
   - bioconda
