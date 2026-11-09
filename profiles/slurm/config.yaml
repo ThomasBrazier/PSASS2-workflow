@@ -90,3 +90,8 @@ set-resources:
   freebayes:
     mem_mb: 8000 * attempt
     runtime: 2880 * attempt
+  # Starting estimate that has not been measured. Memory grows with the number
+  # of sites and the figures.
+  pypsass:
+    mem_mb: 16000 * attempt
+    runtime: 1440 * attempt

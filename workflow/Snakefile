@@ -17,6 +17,7 @@ include: "rules/mapping.smk"
 include: "rules/mapping_qc.smk"
 include: "rules/callability.smk"
 include: "rules/variant_calling.smk"
+include: "rules/pypsass.smk"
 
 
 # short report jobs that don't need a cluster job
@@ -60,3 +61,5 @@ rule all:
         ),
         expand("results/callability/{hap}.non_callable.bed", hap=HAPLOTYPES),
         expand("results/variant_calling/{hap}.vcf.gz", hap=HAPLOTYPES),
+        expand("results/pypsass/{hap}/windows.tsv", hap=HAPLOTYPES),
+        expand("results/pypsass/{hap}/dashboard.html", hap=HAPLOTYPES) if PYPSASS_PLOT else [],

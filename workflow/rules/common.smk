@@ -1,4 +1,6 @@
 # import basic packages
+import os
+
 import pandas as pd
 from snakemake.utils import validate
 
@@ -55,6 +57,9 @@ def find_sample_sheet_problems(samples):
 sample_sheet_problems = find_sample_sheet_problems(samples)
 if sample_sheet_problems:
     raise ValueError(f"{config['sample_sheet']}: {'; '.join(sample_sheet_problems)}")
+
+
+PYPSASS_PLOT = config["pypsass"]["plot"]
 
 
 RAW_FASTQC_ZIPS = [

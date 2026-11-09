@@ -1,0 +1,16 @@
+name: pypsass
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python>=3.11
+  - pip
+  - r-base
+  - r-ggplot2
+  - r-patchwork
+  - r-circlize
+  - r-plotly
+  - r-jsonlite
+  - pip:
+      - git+https://github.com/ThomasBrazier/pyPSASS.git

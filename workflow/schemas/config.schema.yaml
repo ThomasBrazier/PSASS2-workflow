@@ -112,5 +112,74 @@ properties:
         description: contigs shorter than this many bases, such as unplaced scaffolds, are called in a single job, or 0 to call each contig in its own job
         default: 1000000
 
+  pypsass:
+    type: object
+    default: {}
+    properties:
+      window_size:
+        type: integer
+        minimum: 1
+        description: size in bases of the sliding windows
+        default: 100000
+      output_resolution:
+        type: integer
+        minimum: 1
+        description: distance in bases between window starts, which must not exceed window_size
+        default: 10000
+      min_depth:
+        type: integer
+        minimum: 2
+        description: minimum depth in both pools for a site to be used
+        default: 10
+      min_fst:
+        type: number
+        minimum: 0
+        maximum: 1
+        description: minimum Fst of a site to be written to fst_sites.tsv
+        default: 0.1
+      min_map_quality:
+        type: integer
+        minimum: 0
+        maximum: 255
+        description: minimum mapping quality of the reads used for depth and mapping quality
+        default: 20
+      strict_biallelic:
+        type: boolean
+        description: keep only SNPs with exactly one ALT allele
+        default: false
+      freq_het:
+        type: number
+        minimum: 0
+        maximum: 1
+        description: frequency of an allele in the pool that carries it heterozygously
+        default: 0.5
+      range_het:
+        type: number
+        minimum: 0
+        maximum: 1
+        description: allowed deviation from freq_het
+        default: 0.15
+      freq_hom:
+        type: number
+        minimum: 0
+        maximum: 1
+        description: frequency of that allele in the other pool
+        default: 1
+      range_hom:
+        type: number
+        minimum: 0
+        maximum: 1
+        description: allowed deviation from freq_hom
+        default: 0.05
+      figure_contigs:
+        type: integer
+        minimum: 0
+        description: number of contigs with their own figure, or 0 for none
+        default: 10
+      plot:
+        type: boolean
+        description: draw the figures and the dashboard, which needs R
+        default: true
+
 required:
   - sample_sheet

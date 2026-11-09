@@ -25,3 +25,17 @@ freebayes:
   use_best_n_alleles: 4
   skip_coverage: 0
   group_contigs_below: 1000000
+
+pypsass:
+  window_size: 100000
+  output_resolution: 10000
+  min_depth: 10
+  min_fst: 0.1
+  min_map_quality: 20
+  strict_biallelic: false
+  freq_het: 0.5
+  range_het: 0.15
+  freq_hom: 1
+  range_hom: 0.05
+  figure_contigs: 10
+  plot: true

@@ -1,0 +1,243 @@
+# pyPSASS
+
+A Python port of [PSASS](https://github.com/SexGenomicsToolkit/PSASS) (pooled sequencing analysis for sex signal).
+
+pyPSASS compares a female pool and a male pool and looks for sex-linked regions. **A single command,
+`pypsass`, runs the whole analysis** (there are no subcommands):
+
+- allele counts and frequencies come from the **VCF** (`AD` field, one sample per pool);
+- read depth comes from the two **BAM** files, and is used only for depth ratios and the figures.
+
+## Install
+
+pyPSASS needs Python >= 3.11. The figures and dashboard also need R, which pip cannot install, so the
+recommended route is a conda environment with everything in it (latest version from GitHub):
+
+```bash
+micromamba env create -f https://raw.githubusercontent.com/ThomasBrazier/pyPSASS/main/environment.yml
+micromamba activate pypsass
+pypsass --help
+```
+
+Analysis only, without R (run with `--no-plot`):
+
+```bash
+pipx install git+https://github.com/ThomasBrazier/pyPSASS.git
+```
+
+Update to the latest version:
+
+```bash
+pip install --upgrade --force-reinstall --no-deps git+https://github.com/ThomasBrazier/pyPSASS.git
+```
+
+Without R and its packages (ggplot2, patchwork, sgtr, circlize, plotly, jsonlite), `pypsass` stops at
+startup unless run with `--no-plot`.
+
+Development: `uv sync && uv run pytest`.
+
+## Usage
+
+```bash
+pypsass \
+    --vcf pools.vcf.gz --female-sample FEMALES --male-sample MALES \
+    --female-bam females.bam --male-bam males.bam \
+    -o results/
+```
+
+Contig names must not contain `:` (it clashes with `--region chr:start-end`); pypsass stops at
+startup if a BAM contig does. BAM and VCF must also use the same contigs: the contigs declared in the
+VCF header (`##contig`) must match the BAM header names, and lengths when the VCF gives them. A VCF
+without `##contig` lines is checked on its sites instead.
+
+Inputs: a VCF with an `AD` field containing both pool samples, and one coordinate-sorted, indexed BAM
+per pool (same reference as the VCF). Only SNPs are used: a record with any other allele (indel, MNP, `*`, symbolic) is dropped entirely, even if it also has SNP alleles. By default multiallelic sites are analysed allele by
+allele (REF and every comma-separated ALT keep their own `AD` count); with `--strict-biallelic` only sites
+whose ALT field holds exactly one allele are kept (judged on the VCF, not on which alleles have reads).
+
+| Option | Default | Meaning |
+|---|---|---|
+| `-o`, `--output-dir` | `pypsass_out` | output directory |
+| `--region` | whole genome | restrict to `chr` or `chr:start-end` (1-based) |
+| `--mask` | none | BED file (0-based, half-open) of regions excluded from the whole analysis |
+| `--strict-biallelic` | off | keep only SNPs with exactly one ALT allele; multiallelic sites are dropped |
+| `--min-depth` | 10 | minimum depth in **both** pools for a site to be used (at least 2) |
+| `--window-size` | 100000 | window size (bp) |
+| `--output-resolution` | 10000 | distance between window starts (bp); must not exceed `--window-size` |
+| `--freq-het`, `--range-het` | 0.5, 0.15 | frequency (± range) of an allele in the pool that carries it heterozygously |
+| `--freq-hom`, `--range-hom` | 1, 0.05 | frequency (± range) of that allele in the other pool |
+| `--min-fst` | 0.1 | minimum per-site Fst written to `fst_sites.tsv` |
+| `--min-map-quality` | 0 | minimum mapping quality of the reads used for depth and MAPQ |
+| `--figure-contigs` | 10 | number of contigs with their own figure (0 for none) |
+| `--no-plot` | | skip the figures and dashboard (no R needed) |
+
+## Outputs (in the output directory)
+
+- `windows.tsv`: one row per sliding window: `contig start end pos n_usable_sites fst pca_axis1 shared_axis_var avg_het_female
+  avg_het_male pi_female pi_male female_snps male_snps depth_female depth_male avg_mapq_female avg_mapq_male rel_depth_female rel_depth_male depth_ratio_log2`. `pos` is the window
+  centre. `n_usable_sites` counts the VCF SNP sites outside the `--mask` regions with depth ≥
+  `--min-depth` in both pools, excluding sites where both pools are fixed for the same allele.
+  `pca_axis1` is the share of the window's variance on the first axis of a PCA of the two pools, and
+  `shared_axis_var` the share on the fixed axis of equal frequencies in both pools (see
+  [Window PCA](#window-pca-pca_axis1-and-shared_axis_var); both
+  `NA` below 2 usable sites or without variance). `avg_het_female` / `avg_het_male` are each pool's mean unbiased heterozygosity
+  `(1 - Σp²)·n/(n-1)` over the window's `n_usable_sites` usable sites, the same sites for both pools, not
+  per base pair (`NA` without usable sites). `pi_female` / `pi_male`
+  are each pool's nucleotide diversity per callable base (see Method; `NA` without callable
+  bases). Relative depth is the window depth divided by the pool's median window depth;
+  `depth_ratio_log2` is `log2(rel_depth_female / rel_depth_male)` (`NA` when undefined).
+- `pool_specific_snps.tsv`: `contig pos n_alleles pool allele freq_female freq_male mapq_female mapq_male`.
+- `fst_sites.tsv`: `contig pos n_alleles fst mapq_female mapq_male` for sites with Fst ≥ `--min-fst`.
+
+`n_alleles` is the number of alleles of the site in the VCF (REF + ALTs; 2 for a biallelic SNP).
+- `figure/`: the figures (see [Figures](#figures)).
+- `dashboard.html`: the interactive dashboard (see [Dashboard](#dashboard)).
+- `qc_report.txt`: tab-separated read counts per pool (`uniquely_mapped multi_mapped unmapped total`)
+  and mean depth per contig (`contig bases masked_bases female_mean_depth male_mean_depth`).
+
+In the QC report, reads are counted over the whole BAM, even with `--region`, each read once from
+its primary record (the mates of a pair are two reads; duplicates and QC-fail reads are included). A
+mapped read is multi-mapped if its `NH` tag is above 1 or, without that tag, if its mapping quality
+is 0. Read counts ignore `--mask`. Mean depth is over the analysed, unmasked bases of each contig
+(the region, if given) with the same filters as the depth columns of `windows.tsv`, including
+`--min-map-quality` (`NA` for a fully masked contig).
+
+## Figures
+
+Each figure is a JPEG (180 mm wide, 300 dpi) with an RDS file of the same name, to change it later.
+
+| File in `figure/` | Content |
+|---|---|
+| `manhattan` | male SNPs, female SNPs, Fst and log2 depth ratio along the genome |
+| `diversity` | π and mean heterozygosity of each pool along the genome |
+| `circos` | the same tracks as `manhattan` in a circular plot made with [sgtr](https://github.com/SexGenomicsToolkit/sgtr) (not with `--region`) |
+| `contigs/<contig>` | the `manhattan` panels along one contig, for the `--figure-contigs` contigs with the highest window count of pool-specific SNPs (`female_snps + male_snps`) |
+
+For display, Fst is clipped to 0-1 and the log2 depth ratio to ±3. Windows without a value, such as
+masked ones, are gaps. Contigs follow the BAM header order. In the genome-wide figures, labels are
+skipped where they would overlap. In `circos`, contigs below 1% of the genome, or beyond the 24
+largest, are pooled into one `Other` sector, and a contig named `NA` is labelled `NA_contig`. Characters of contig names unsafe in file names become
+`_`. A later run in the same directory overwrites figures but does not remove other files of
+`figure/contigs/`.
+
+`manhattan`, `diversity` and the contig figures are ggplot2/patchwork objects:
+
+```r
+library(ggplot2); library(patchwork)
+p = readRDS("figure/manhattan.rds")
+p = p & theme(text = element_text(size = 10))  # `&` changes all panels, p[[3]] selects one
+ggsave("manhattan.jpeg", p, width = 180, height = 170, units = "mm", dpi = 300)
+```
+
+sgtr draws with base graphics and returns no plot object, so `circos.rds` holds the `data`, the
+`tracks`, and a `draw` function:
+
+```r
+fig = readRDS("figure/circos.rds")
+fig$tracks[[1]]$metrics[[1]]$colors = "darkgreen"
+fig$draw(fig$tracks, "circos.jpeg", size_mm = 180, res = 300)  # needs sgtr; writes a JPEG
+```
+
+## Dashboard
+
+`dashboard.html` opens with a double-click and needs no R, server or internet, so it can also be sent as a
+file. It is generated from R and holds its data and plotly.js. It is not a Shiny app, since Shiny needs a
+running R server.
+
+- **Contigs:** search, tick one, several or all, or use `only` to show one. All and None apply to the
+  contigs that the search shows.
+- **Region:** drag on any panel to zoom, and double-click or use Reset to undo. With one selected contig,
+  Start and End set an exact region (1-based, both included).
+- **Many contigs:** above 200 selected contigs, they are no longer shaded alternately, to keep the page
+  responsive.
+- **Metrics:** tick the columns of `windows.tsv`, `pool_specific_snps.tsv` and `fst_sites.tsv` to show,
+  with one panel each. Missing values are gaps.
+
+To keep the page loadable, it holds at most 1,000,000 windows (evenly spaced) and 200,000 rows of each SNP
+table (`fst_sites.tsv`: the highest Fst; `pool_specific_snps.tsv`: evenly spaced). The page and the run's
+log say when rows are left out. Evenly spaced windows can miss a narrow peak, so in that case check the TSV
+files or use a coarser `--output-resolution`. Values are rounded to 6 significant digits, so use the TSV
+files for exact values.
+
+The tests of the page's controls need a browser, and skip without one:
+
+```bash
+uv run --with playwright playwright install chromium-headless-shell
+uv run --with playwright pytest tests/test_dashboard_browser.py
+```
+
+## Method
+
+- Per-site statistics only use sites with depth ≥ `--min-depth` in both pools.
+- Allele frequencies are `AD` count / total depth of the pool, for every allele of the site.
+- Per-site Fst is `1 - Hw/Hb`, with `Hw` the mean of the pools' unbiased heterozygosities
+  `(1 - Σp²)·n/(n-1)` and `Hb = 1 - Σ p1·p2` (sums over alleles; equal to `2pq·n/(n-1)` and
+  `p1·q2 + p2·q1` at biallelic sites). Window Fst is the ratio of sums
+  `1 - ΣHw/ΣHb`, in the spirit of Karlsson et al. (2007). This is an approximation: values can differ
+  slightly from the C implementation of PSASS.
+- Nucleotide diversity π of a pool in a window is `Σ (1 - Σp²)·n/(n-1) / L`, where `L` is the number
+  of the window's bases with BAM read depth ≥ `--min-depth` in that pool, and the outer sum runs over
+  VCF SNP sites on those bases with `AD` depth ≥ `--min-depth` in that pool (the other pool's depth
+  does not matter). Callable bases without a site count as invariant, so the VCF must contain all
+  the variable sites: SNPs filtered out upstream, records dropped as non-SNPs, or multiallelic sites dropped by
+  `--strict-biallelic`, lower π. `n` is the read depth, so read sampling is corrected but not the
+  finite number of individuals in the pool.
+- `--mask` removes masked bases from all statistics. Masked VCF sites are dropped from every output
+  table and window statistic. Masked bases are left out of window and contig mean depth and of the π
+  denominator `L`. Windows keep their genomic coordinates, so a partly masked window summarises fewer
+  bases; a fully masked one has `n_usable_sites` 0 and `NA` statistics. Masking is per base: a read
+  crossing a mask boundary still counts on its unmasked bases. A site's depth and frequencies come from its
+  `AD` counts, whichever reads gave them. QC read counts are not masked.
+- MAPQ comes from the BAM files, since a VCF has no MAPQ per pool. It uses the reads counted for depth,
+  so it excludes reads below `--min-map-quality`, and values above that threshold cannot show how many
+  were removed. A SNP's `mapq_*` is the mean over the pool's reads aligned to that base, whichever
+  allele they carry. A window's `avg_mapq_*` is the mean over all read bases on its unmasked bases, so
+  it is weighted by coverage. Both are `NA` without reads.
+- An allele is **specific to a pool** when it is at `--freq-het` ± `--range-het` in that pool and at
+  `--freq-hom` ± `--range-hom` in the other one (REF and each ALT allele are tested; `allele` in `pool_specific_snps.tsv` is the specific allele itself,
+  so a multiallelic site can give a row per allele). Window columns
+  `female_snps` / `male_snps` count such sites.
+
+### Window PCA: `pca_axis1` and `shared_axis_var`
+
+Both columns describe how the two pools' allele frequencies relate within a window. They use the
+window's `n_usable_sites` sites, and each allele of a site is one point `(f, m)`: its frequency in the
+female and in the male pool. Using every allele makes the results independent of which allele the VCF
+calls REF.
+
+- **`pca_axis1`** is the share of the variance on the first axis of a PCA of these points, on their
+  covariance and centred on the window mean. The axis is fitted in each window. The value runs from 0.5
+  to 1. With two pools there are only two axes, so the second axis's share is `1 - pca_axis1`. A share
+  has no sign, so windows need no polarization.
+- **`shared_axis_var`** is the share of the variance on a fixed axis, the line of equal frequencies in
+  both pools: `0.5 + cov(f, m) / (var(f) + var(m))`. The value runs from 0 to 1. Strictly, this is a
+  projection and not a PCA. The axis is the same in every window, so values compare directly along the
+  genome.
+
+Both are `NA` with fewer than 2 usable sites or without variance.
+
+**What to expect.** `pca_axis1` measures how close the points are to a single line, in any direction, so
+**it is not a measure of differentiation**: because its axis follows the points, it falls and then
+rises again as sex-linked sites take over a window. `shared_axis_var` falls steadily as the pools differ:
+
+| `shared_axis_var` | Meaning |
+|---|---|
+| about 1 | the pools have equal frequencies |
+| about 0.5 | only XY-like or ZW-like sites (one pool fixed, the other at 0.5) |
+| 0 | the pools are exact opposites (`m = 1 - f`) |
+
+Values in simulated windows of 300 SNPs at 30× depth, as a guide to the trend and not as thresholds:
+
+| Window content | `pca_axis1` | `shared_axis_var` |
+|---|---|---|
+| Autosomal, pools share frequencies | 0.981 | 0.980 |
+| 2% XY-like sites | 0.972 | 0.971 |
+| 10% XY-like sites | 0.928 | 0.926 |
+| 25% XY-like sites | 0.861 | 0.839 |
+| 50% XY-like sites | 0.828 | 0.716 |
+| 75% XY-like sites | 0.880 | 0.624 |
+| 100% XY-like (female fixed, male 0.5) | 0.971 | 0.506 |
+| 100% ZW-like (male fixed, female 0.5) | 0.967 | 0.490 |
+
+These values have not been checked on real data. Neither column tells XY from ZW, as both score about
+0.5 on `shared_axis_var`; `female_snps` and `male_snps` do.

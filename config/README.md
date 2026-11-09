@@ -52,6 +52,7 @@ Set in `config/config.yaml`:
 - `freebayes/min_base_quality`: alleles with a lower base quality are not used (default: 20).
 - `freebayes/use_best_n_alleles`: number of SNP alleles evaluated at a site, ranked by summed quality, or 0 for all of them (default: 4). Lower values shorten the runtime but can miss low-frequency alleles.
 - `freebayes/skip_coverage`: skip alignments overlapping positions above this depth, or 0 for no limit (default: 0). This can shorten the runtime on collapsed repeats, but also removes data near those positions.
+- `pypsass/*`: settings of pyPSASS, which searches each haplotype for sex-linked regions. They map to the options of the same name (`window_size` is `--window-size`, and so on); see `pypsass_readme.md`. `pypsass/plot: false` skips the figures and dashboard, so R is not needed. Outputs are in `results/pypsass/{hap}/`.
 - `freebayes/group_contigs_below`: contigs shorter than this many bases, such as unplaced scaffolds, share one freebayes chunk, and every other contig is its own chunk (default: 1000000). Set it to 0 to give each contig its own chunk. The setting only changes how the work is split, not the variants.
 
 Trimming removes adapters only, with no quality trimming.
