@@ -33,7 +33,7 @@ checkpoint freebayes_chunks:
 
 
 rule freebayes:
-    """Call variants of both pools jointly on one chunk with freebayes, in pooled-continuous mode. Reports allele observation counts per pool rather than genotypes."""
+    """Call variants of both pools jointly on one chunk with freebayes, in pooled-continuous mode. Reports allele observation counts per pool rather than genotypes, and emits a gVCF with reference blocks between variant sites."""
     input:
         fasta=rules.uncompressed_reference.output.fasta,
         fai=rules.uncompressed_reference.output.fai,
@@ -67,6 +67,7 @@ rule freebayes:
         freebayes -f {input.fasta} \
             -t {input.bed} \
             --pooled-continuous \
+            --gvcf \
             --min-alternate-fraction {params.min_alternate_fraction} \
             --min-alternate-count {params.min_alternate_count} \
             --min-base-quality {params.min_base_quality} \
