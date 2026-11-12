@@ -13,3 +13,6 @@ one rule freebayes, make chunks before in a separate rule
      accepts bgzip. Either correct that line or have genmap_index use a decompressed copy, such as the one freebayes_reference makes.
   3. genome_file writes into the data folder: with a bgzipped reference, a .gzi file appeared next to the input FASTA. It most likely comes from the
      samtools faidx step in that rule.
+
+
+- [x] Gvcf
