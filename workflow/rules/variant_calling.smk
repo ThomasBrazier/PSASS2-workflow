@@ -67,7 +67,6 @@ rule freebayes:
         freebayes -f {input.fasta} \
             -t {input.bed} \
             --pooled-continuous \
-            --gvcf \
             --min-alternate-fraction {params.min_alternate_fraction} \
             --min-alternate-count {params.min_alternate_count} \
             --min-base-quality {params.min_base_quality} \
