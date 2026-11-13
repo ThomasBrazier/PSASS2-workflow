@@ -29,6 +29,7 @@ The sample sheet linked in `config/config.yaml` (default: `config/samples.tsv`) 
 - FASTQ files must be gzipped (`.gz`), and each file can only be listed once.
 - The lanes of a pool are concatenated before trimming, in the sorted order of `lane`. Everything after trimming is per pool, so the read group doesn't record the lane.
 - Both pools must use the same `hap1_fasta` and the same `hap2_fasta`.
+- To analyse a single haplotype, leave out the `hap2_fasta` column or leave it empty in every row. Every `{hap}` output is then only produced for `hap1`.
 - Relative paths are resolved from the working directory of the run.
 
 ### Configuration

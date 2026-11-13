@@ -5,8 +5,20 @@ import pandas as pd
 from snakemake.utils import validate
 
 POOLS = ["female", "male"]
-HAPLOTYPES = ["hap1", "hap2"]
 READS = ["R1", "R2"]
+
+
+# read and validate the sample sheet, before indexing on columns it may lack.
+# Empty cells stay empty strings so that hap2_fasta can be left blank.
+samples = pd.read_csv(config["sample_sheet"], sep="\t", dtype=str, keep_default_na=False)
+validate(samples, schema="../schemas/samples.schema.yaml")
+samples = samples.set_index(["pool", "lane"], drop=False).sort_index()
+
+
+# hap2 is only analysed if the sheet gives a FASTA for it
+HAPLOTYPES = ["hap1"]
+if "hap2_fasta" in samples.columns and samples["hap2_fasta"].str.strip().ne("").any():
+    HAPLOTYPES.append("hap2")
 
 
 wildcard_constraints:
@@ -15,12 +27,6 @@ wildcard_constraints:
     read="|".join(READS),
     lane=r"[A-Za-z0-9-]+",
     chunk=r"\d+",
-
-
-# read and validate the sample sheet, before indexing on columns it may lack
-samples = pd.read_csv(config["sample_sheet"], sep="\t", dtype=str)
-validate(samples, schema="../schemas/samples.schema.yaml")
-samples = samples.set_index(["pool", "lane"], drop=False).sort_index()
 
 
 # validate config file
@@ -49,7 +55,8 @@ def find_sample_sheet_problems(samples):
     for hap in HAPLOTYPES:
         fastas = samples[f"{hap}_fasta"].unique()
         if len(fastas) != 1:
-            problems.append(f"all rows must use the same {hap}_fasta, found: {', '.join(fastas)}")
+            found = ", ".join(f or "(empty)" for f in fastas)
+            problems.append(f"all rows must use the same {hap}_fasta, found: {found}")
 
     return problems
 

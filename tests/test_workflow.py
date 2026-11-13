@@ -108,6 +108,29 @@ def test_invalid_sample_sheet_stops_the_workflow(workdir, edit, message):
     assert message in result.stdout + result.stderr
 
 
+def test_hap2_fasta_column_is_optional(workdir):
+    edit_sheet(workdir, lambda s: drop_column(s, 5))
+    result = run_snakemake(workdir, "-n", "--forceall")
+    assert result.returncode == 0, result.stderr
+    assert "hap1" in result.stdout
+    assert "hap2" not in result.stdout
+
+
+def test_empty_hap2_fasta_analyses_hap1_only(workdir):
+    edit_sheet(workdir, lambda s: s.replace("\tdata/hap2.fa", "\t"))
+    result = run_snakemake(workdir, "-n", "--forceall")
+    assert result.returncode == 0, result.stderr
+    assert "hap1" in result.stdout
+    assert "hap2" not in result.stdout
+
+
+def test_hap2_fasta_filled_in_only_some_rows_stops_the_workflow(workdir):
+    edit_sheet(workdir, lambda s: s.replace("data/hap2.fa", "", 1))
+    result = run_snakemake(workdir, "-n")
+    assert result.returncode != 0
+    assert "all rows must use the same hap2_fasta" in result.stdout + result.stderr
+
+
 def test_only_pools_with_several_lanes_are_merged(workdir):
     male = run_snakemake(workdir, "-n", "results/trimmomatic/male.trimmomatic.txt")
     female = run_snakemake(workdir, "-n", "results/trimmomatic/female.trimmomatic.txt")

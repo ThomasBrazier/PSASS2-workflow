@@ -21,10 +21,11 @@ properties:
     description: path to the gzipped FASTQ file of read 2
   hap1_fasta:
     type: string
+    minLength: 1
     description: path to the FASTA file of haplotype 1, identical for both pools
   hap2_fasta:
     type: string
-    description: path to the FASTA file of haplotype 2, identical for both pools
+    description: path to the FASTA file of haplotype 2, identical for both pools; the column can be left out or empty to analyse haplotype 1 only
 
 required:
   - pool
@@ -32,4 +33,3 @@ required:
   - fastq_R1
   - fastq_R2
   - hap1_fasta
-  - hap2_fasta
