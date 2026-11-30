@@ -7,6 +7,23 @@ config/samples_*.tsv
 run_test.sh
 .claude/
 .devcontainer/
+.claude/hooks/blocked-commands.txt
+.claude/hooks/hook-guards.py
+.claude/hooks/secret-guard.py
+.claude/rules/project.md
+.claude/rules/specs.md
+.claude/settings.json
+.claude/skills/code-simplification/SKILL.md
+.claude/skills/prepa-pr/SKILL.md
+.claude/skills/python-best-practices/SKILL.md
+.claude/skills/python-code-simplify/SKILL.md
+.claude/skills/refactoring/SKILL.md
+.claude/skills/validate/SKILL.md
+.claude/statusline.py
+.claude/validation.sh
+.devcontainer/devcontainer-lock.json
+.devcontainer/devcontainer.json
+.snakemake-workflow-catalog.yml
 
 results/**
 resources/**
