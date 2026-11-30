@@ -8,7 +8,8 @@ run_test.sh
 .claude/
 .devcontainer/
 
-results/**
+profiles/slurm_*
+results*/**
 resources/**
 logs/**
 benchmarks/**
