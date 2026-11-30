@@ -106,6 +106,15 @@ properties:
         minimum: 0
         description: skip alignments overlapping positions above this depth, or 0 for no limit
         default: 0
+      haplotype_length:
+        type: integer
+        minimum: -1
+        description: nearby variants separated by at most this many matching bases are merged into one complex record, or -1 to never merge them
+        default: -1
+      no_mnps:
+        type: boolean
+        description: do not call multi-nucleotide polymorphisms, so adjacent SNPs stay separate records
+        default: true
       group_contigs_below:
         type: integer
         minimum: 0

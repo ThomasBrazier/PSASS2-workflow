@@ -33,7 +33,7 @@ checkpoint freebayes_chunks:
 
 
 rule freebayes:
-    """Call variants of both pools jointly on one chunk with freebayes, in pooled-continuous mode. Reports allele observation counts per pool rather than genotypes, and emits a gVCF with reference blocks between variant sites."""
+    """Call variants of both pools jointly on one chunk with freebayes, in pooled-continuous mode. Nearby variants are not merged into complex records. Reports allele observation counts per pool rather than genotypes, and emits a gVCF with reference blocks between variant sites."""
     input:
         fasta=rules.uncompressed_reference.output.fasta,
         fai=rules.uncompressed_reference.output.fai,
@@ -60,6 +60,10 @@ rule freebayes:
         min_mapq=lookup(within=config, dpath="mapping_qc/min_mapq"),
         use_best_n_alleles=lookup(within=config, dpath="freebayes/use_best_n_alleles"),
         skip_coverage=lookup(within=config, dpath="freebayes/skip_coverage"),
+        haplotype_length=lookup(within=config, dpath="freebayes/haplotype_length"),
+        no_mnps=lambda wildcards: (
+            "--no-mnps" if lookup(within=config, dpath="freebayes/no_mnps") else ""
+        ),
     message:
         """--- Calling variants on chunk {wildcards.chunk} of {wildcards.hap} with freebayes."""
     shell:
@@ -73,6 +77,8 @@ rule freebayes:
             --min-mapping-quality {params.min_mapq} \
             --use-best-n-alleles {params.use_best_n_alleles} \
             --skip-coverage {params.skip_coverage} \
+            --haplotype-length {params.haplotype_length} \
+            {params.no_mnps} \
             {input.bams} >{output.vcf} 2>{log}
         """
 
