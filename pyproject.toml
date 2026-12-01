@@ -1,5 +1,5 @@
 [project]
-name = "pypsass-workflow"
+name = "psass2-workflow"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
@@ -10,7 +10,7 @@ dependencies = [
 ]
 
 [project.scripts]
-pypsass-workflow = "pypsass_workflow:main"
+psass2-workflow = "psass2_workflow:main"
 
 [build-system]
 requires = ["uv_build>=0.12.23,<0.13.0"]

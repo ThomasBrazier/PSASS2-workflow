@@ -10,7 +10,7 @@
 # Arguments after the script name go to Snakemake:
 #   sbatch ... profiles/slurm/submit.sh results/YOUR_SAMPLE_NAME/multiqc/read_qc_report.html
 
-#SBATCH --job-name=pypsass-workflow
+#SBATCH --job-name=psass2-workflow
 #SBATCH --output=logs/snakemake-%j.log
 # Must outlast the whole run. Lower it if your partition has a shorter limit.
 #SBATCH --time=7-00:00:00

@@ -30,7 +30,7 @@ freebayes:
   haplotype_length: -1
   group_contigs_below: 1000000
 
-pypsass:
+psass2:
   window_size: 100000
   output_resolution: 10000
   min_depth: 10

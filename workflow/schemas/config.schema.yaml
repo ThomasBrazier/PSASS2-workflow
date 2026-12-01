@@ -126,7 +126,7 @@ properties:
         description: contigs shorter than this many bases, such as unplaced scaffolds, are called in a single job, or 0 to call each contig in its own job
         default: 1000000
 
-  pypsass:
+  psass2:
     type: object
     default: {}
     properties:

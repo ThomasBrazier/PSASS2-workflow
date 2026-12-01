@@ -17,7 +17,7 @@ include: "rules/mapping.smk"
 include: "rules/mapping_qc.smk"
 include: "rules/callability.smk"
 include: "rules/variant_calling.smk"
-include: "rules/pypsass.smk"
+include: "rules/psass2.smk"
 
 
 # short report jobs that don't need a cluster job
@@ -61,6 +61,6 @@ rule all:
         ),
         expand(OUTDIR + "/callability/{hap}.non_callable.bed", hap=HAPLOTYPES),
         expand(OUTDIR + "/variant_calling/{hap}.vcf.gz", hap=HAPLOTYPES),
-        # pyPSASS temporarily deactivated:
-        # expand(OUTDIR + "/pypsass/{hap}/windows.tsv", hap=HAPLOTYPES),
-        # expand(OUTDIR + "/pypsass/{hap}/dashboard.html", hap=HAPLOTYPES) if PYPSASS_PLOT else [],
+        # PSASS2 temporarily deactivated:
+        # expand(OUTDIR + "/psass2/{hap}/windows.tsv", hap=HAPLOTYPES),
+        # expand(OUTDIR + "/psass2/{hap}/dashboard.html", hap=HAPLOTYPES) if PSASS2_PLOT else [],

@@ -72,7 +72,7 @@ if sample_sheet_problems:
     raise ValueError(f"{config['sample_sheet']}: {'; '.join(sample_sheet_problems)}")
 
 
-PYPSASS_PLOT = config["pypsass"]["plot"]
+PSASS2_PLOT = config["psass2"]["plot"]
 
 
 RAW_FASTQC_ZIPS = [
