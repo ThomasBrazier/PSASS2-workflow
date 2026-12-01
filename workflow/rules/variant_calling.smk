@@ -61,9 +61,6 @@ rule freebayes:
         use_best_n_alleles=lookup(within=config, dpath="freebayes/use_best_n_alleles"),
         skip_coverage=lookup(within=config, dpath="freebayes/skip_coverage"),
         haplotype_length=lookup(within=config, dpath="freebayes/haplotype_length"),
-        no_mnps=lambda wildcards: (
-            "--no-mnps" if lookup(within=config, dpath="freebayes/no_mnps") else ""
-        ),
     message:
         """--- Calling variants on chunk {wildcards.chunk} of {wildcards.hap} with freebayes."""
     shell:
@@ -77,8 +74,8 @@ rule freebayes:
             --min-mapping-quality {params.min_mapq} \
             --use-best-n-alleles {params.use_best_n_alleles} \
             --skip-coverage {params.skip_coverage} \
+            --strict-vcf --use-reference-allele \
             --haplotype-length {params.haplotype_length} \
-            {params.no_mnps} \
             {input.bams} >{output.vcf} 2>{log}
         """
 

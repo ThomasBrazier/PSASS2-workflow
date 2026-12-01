@@ -25,7 +25,8 @@ run_test.sh
 .devcontainer/devcontainer.json
 .snakemake-workflow-catalog.yml
 
-results/**
+profiles/slurm_*
+results*/**
 resources/**
 logs/**
 benchmarks/**
