@@ -25,7 +25,6 @@ freebayes:
   use_best_n_alleles: 4
   skip_coverage: 0
   haplotype_length: -1
-  no_mnps: true
   group_contigs_below: 1000000
 
 pypsass:
