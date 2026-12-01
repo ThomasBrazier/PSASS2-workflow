@@ -10,6 +10,7 @@ dependencies:
   - pysam
   - scikit-allel
   - scikit-learn
+  - tqdm
   - r-base
   - r-ggplot2
   - r-patchwork
@@ -18,4 +19,5 @@ dependencies:
   - r-plotly
   - r-jsonlite
   - pip:
-      - git+https://github.com/ThomasBrazier/pyPSASS.git
+      # PSASS2 has no tags yet: pinned to the main commit of 2026-11-26 (v0.1.0)
+      - git+https://github.com/ThomasBrazier/PSASS2.git@935389186259eb6d2361ae7a1e704f70e67fa8ac

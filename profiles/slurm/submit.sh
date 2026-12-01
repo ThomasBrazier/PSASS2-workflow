@@ -8,7 +8,7 @@
 #   sbatch --partition=YOUR_PARTITION --account=YOUR_ACCOUNT profiles/slurm/submit.sh
 #
 # Arguments after the script name go to Snakemake:
-#   sbatch ... profiles/slurm/submit.sh results/multiqc/read_qc_report.html
+#   sbatch ... profiles/slurm/submit.sh results/YOUR_SAMPLE_NAME/multiqc/read_qc_report.html
 
 #SBATCH --job-name=pypsass-workflow
 #SBATCH --output=logs/snakemake-%j.log

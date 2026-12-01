@@ -3,11 +3,11 @@ rule minibwa_index:
     input:
         fasta=get_haplotype_fasta,
     output:
-        multiext("results/minibwa_index/{hap}", ".l2b", ".mbw"),
+        multiext(OUTDIR + "/minibwa_index/{hap}", ".l2b", ".mbw"),
     log:
-        "logs/minibwa_index/{hap}.log",
+        LOGDIR + "/minibwa_index/{hap}.log",
     benchmark:
-        "benchmarks/minibwa_index/{hap}.tsv",
+        BENCHDIR + "/minibwa_index/{hap}.tsv",
     conda:
         "../envs/minibwa.yaml"
     threads: 8
@@ -30,13 +30,13 @@ rule minibwa_map:
         r2=rules.trimmomatic.output.r2,
         index=rules.minibwa_index.output,
     output:
-        bam="results/mapping/{pool}.{hap}.bam",
-        csi="results/mapping/{pool}.{hap}.bam.csi",
-        markdup_stats="results/mapping/{pool}.{hap}.markdup_stats.txt",
+        bam=OUTDIR + "/mapping/{pool}.{hap}.bam",
+        csi=OUTDIR + "/mapping/{pool}.{hap}.bam.csi",
+        markdup_stats=OUTDIR + "/mapping/{pool}.{hap}.markdup_stats.txt",
     log:
-        "logs/minibwa_map/{pool}.{hap}.log",
+        LOGDIR + "/minibwa_map/{pool}.{hap}.log",
     benchmark:
-        "benchmarks/minibwa_map/{pool}.{hap}.tsv",
+        BENCHDIR + "/minibwa_map/{pool}.{hap}.tsv",
     conda:
         "../envs/minibwa.yaml"
     threads: 16

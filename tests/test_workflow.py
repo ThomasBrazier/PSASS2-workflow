@@ -108,12 +108,29 @@ def test_invalid_sample_sheet_stops_the_workflow(workdir, edit, message):
     assert message in result.stdout + result.stderr
 
 
+@pytest.mark.parametrize(
+    ("line", "message"),
+    [
+        pytest.param("", "'sample_name' is a required property", id="missing"),
+        pytest.param('sample_name: "a/b"', "does not match", id="slash"),
+        pytest.param('sample_name: ".."', "does not match", id="parent_folder"),
+        pytest.param('sample_name: ""', "does not match", id="empty"),
+    ],
+)
+def test_invalid_sample_name_stops_the_workflow(workdir, line, message):
+    config = workdir / "config" / "config.yaml"
+    config.write_text(config.read_text().replace('sample_name: "test"', line))
+    result = run_snakemake(workdir, "-n")
+    assert result.returncode != 0
+    assert message in result.stdout + result.stderr
+
+
 def test_hap2_fasta_column_is_optional(workdir):
     edit_sheet(workdir, lambda s: drop_column(s, 5))
     result = run_snakemake(workdir, "-n", "--forceall")
     assert result.returncode == 0, result.stderr
     assert "hap1" in result.stdout
-    assert "hap2" not in result.stdout
+    assert "hap2" not in result.stdout.replace(str(workdir), "")
 
 
 def test_empty_hap2_fasta_analyses_hap1_only(workdir):
@@ -121,7 +138,7 @@ def test_empty_hap2_fasta_analyses_hap1_only(workdir):
     result = run_snakemake(workdir, "-n", "--forceall")
     assert result.returncode == 0, result.stderr
     assert "hap1" in result.stdout
-    assert "hap2" not in result.stdout
+    assert "hap2" not in result.stdout.replace(str(workdir), "")
 
 
 def test_hap2_fasta_filled_in_only_some_rows_stops_the_workflow(workdir):
@@ -132,8 +149,8 @@ def test_hap2_fasta_filled_in_only_some_rows_stops_the_workflow(workdir):
 
 
 def test_only_pools_with_several_lanes_are_merged(workdir):
-    male = run_snakemake(workdir, "-n", "results/trimmomatic/male.trimmomatic.txt")
-    female = run_snakemake(workdir, "-n", "results/trimmomatic/female.trimmomatic.txt")
+    male = run_snakemake(workdir, "-n", "results/test/trimmomatic/male.trimmomatic.txt")
+    female = run_snakemake(workdir, "-n", "results/test/trimmomatic/female.trimmomatic.txt")
     assert male.returncode == 0, male.stderr
     assert female.returncode == 0, female.stderr
     assert "merge_lanes" in male.stdout
@@ -141,7 +158,7 @@ def test_only_pools_with_several_lanes_are_merged(workdir):
 
 
 def test_merge_lanes_keeps_all_read_pairs_in_order(workdir):
-    targets = [f"results/merged_fastq/male_{read}.fastq.gz" for read in ("R1", "R2")]
+    targets = [f"results/test/merged_fastq/male_{read}.fastq.gz" for read in ("R1", "R2")]
     result = run_snakemake(workdir, "--notemp", *targets)
     assert result.returncode == 0, result.stderr
 
@@ -154,8 +171,9 @@ def test_merge_lanes_keeps_all_read_pairs_in_order(workdir):
 
 
 def test_merge_lanes_writes_a_log_and_a_benchmark(workdir):
-    result = run_snakemake(workdir, "--notemp", "results/merged_fastq/male_R1.fastq.gz")
+    result = run_snakemake(workdir, "--notemp", "results/test/merged_fastq/male_R1.fastq.gz")
     assert result.returncode == 0, result.stderr
-    assert (workdir / "logs" / "merge_lanes" / "male_R1.log").exists()
-    header = (workdir / "benchmarks" / "merge_lanes" / "male_R1.tsv").read_text()
+    outdir = workdir / "results" / "test"
+    assert (outdir / "logs" / "merge_lanes" / "male_R1.log").exists()
+    header = (outdir / "benchmarks" / "merge_lanes" / "male_R1.tsv").read_text()
     assert header.startswith("s\t")

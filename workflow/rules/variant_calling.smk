@@ -3,11 +3,11 @@ checkpoint freebayes_chunks:
     input:
         genome=rules.genome_file.output.genome,
     output:
-        chunks=directory("results/variant_calling/chunks/{hap}"),
+        chunks=directory(OUTDIR + "/variant_calling/chunks/{hap}"),
     log:
-        "logs/freebayes_chunks/{hap}.log",
+        LOGDIR + "/freebayes_chunks/{hap}.log",
     benchmark:
-        "benchmarks/freebayes_chunks/{hap}.tsv",
+        BENCHDIR + "/freebayes_chunks/{hap}.tsv",
     conda:
         "../envs/bedtools.yaml"
     threads: 1
@@ -37,15 +37,15 @@ rule freebayes:
     input:
         fasta=rules.uncompressed_reference.output.fasta,
         fai=rules.uncompressed_reference.output.fai,
-        bed="results/variant_calling/chunks/{hap}/{chunk}.bed",
-        bams=expand("results/mapping/{pool}.{{hap}}.bam", pool=POOLS),
-        csis=expand("results/mapping/{pool}.{{hap}}.bam.csi", pool=POOLS),
+        bed=OUTDIR + "/variant_calling/chunks/{hap}/{chunk}.bed",
+        bams=expand(OUTDIR + "/mapping/{pool}.{{hap}}.bam", pool=POOLS),
+        csis=expand(OUTDIR + "/mapping/{pool}.{{hap}}.bam.csi", pool=POOLS),
     output:
-        vcf=temp("results/variant_calling/chunk_vcfs/{hap}/{chunk}.vcf"),
+        vcf=temp(OUTDIR + "/variant_calling/chunk_vcfs/{hap}/{chunk}.vcf"),
     log:
-        "logs/freebayes/{hap}/{chunk}.log",
+        LOGDIR + "/freebayes/{hap}/{chunk}.log",
     benchmark:
-        "benchmarks/freebayes/{hap}/{chunk}.tsv",
+        BENCHDIR + "/freebayes/{hap}/{chunk}.tsv",
     conda:
         "../envs/freebayes.yaml"
     threads: 1
@@ -91,19 +91,20 @@ rule freebayes_merge:
         vcfs=get_chunk_vcfs,
         chunks=rules.freebayes_chunks.output.chunks,
     output:
-        vcf="results/variant_calling/{hap}.vcf.gz",
-        csi="results/variant_calling/{hap}.vcf.gz.csi",
-        vcf_list=temp("results/variant_calling/chunk_vcfs/{hap}.list"),
+        vcf=OUTDIR + "/variant_calling/{hap}.vcf.gz",
+        csi=OUTDIR + "/variant_calling/{hap}.vcf.gz.csi",
+        vcf_list=temp(OUTDIR + "/variant_calling/chunk_vcfs/{hap}.list"),
     log:
-        "logs/freebayes_merge/{hap}.log",
+        LOGDIR + "/freebayes_merge/{hap}.log",
     benchmark:
-        "benchmarks/freebayes_merge/{hap}.tsv",
+        BENCHDIR + "/freebayes_merge/{hap}.tsv",
     conda:
         "../envs/bcftools.yaml"
     threads: 2
     params:
         # bcftools --threads counts threads in addition to its main one
         extra_threads=lambda wildcards, threads: threads - 1,
+        chunk_dir=OUTDIR + "/variant_calling/chunk_vcfs/{hap}",
     message:
         """--- Merging the variants of {wildcards.hap}."""
     shell:
@@ -114,7 +115,7 @@ rule freebayes_merge:
         """
         (
             ls {input.chunks} \
-                | sed -e 's#[.]bed$#.vcf#' -e 's#^#results/variant_calling/chunk_vcfs/{wildcards.hap}/#' \
+                | sed -e 's#[.]bed$#.vcf#' -e 's#^#{params.chunk_dir}/#' \
                 >{output.vcf_list}
             bcftools concat --file-list {output.vcf_list} -O u \
                 | bcftools sort -T {resources.tmpdir}/bcftools.XXXXXX -O z -o {output.vcf}

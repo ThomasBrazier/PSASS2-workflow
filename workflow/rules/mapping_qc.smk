@@ -3,11 +3,11 @@ rule samtools_stats:
     input:
         bam=rules.minibwa_map.output.bam,
     output:
-        stats="results/mapping_qc/samtools_stats/{pool}.{hap}.stats.txt",
+        stats=OUTDIR + "/mapping_qc/samtools_stats/{pool}.{hap}.stats.txt",
     log:
-        "logs/samtools_stats/{pool}.{hap}.log",
+        LOGDIR + "/samtools_stats/{pool}.{hap}.log",
     benchmark:
-        "benchmarks/samtools_stats/{pool}.{hap}.tsv",
+        BENCHDIR + "/samtools_stats/{pool}.{hap}.tsv",
     conda:
         "../envs/samtools.yaml"
     threads: 4
@@ -29,15 +29,15 @@ rule mosdepth:
         bam=rules.minibwa_map.output.bam,
         csi=rules.minibwa_map.output.csi,
     output:
-        summary="results/mapping_qc/mosdepth/{pool}.{hap}.mosdepth.summary.txt",
-        distribution="results/mapping_qc/mosdepth/{pool}.{hap}.mosdepth.global.dist.txt",
-        region_distribution="results/mapping_qc/mosdepth/{pool}.{hap}.mosdepth.region.dist.txt",
-        regions="results/mapping_qc/mosdepth/{pool}.{hap}.regions.bed.gz",
-        regions_csi="results/mapping_qc/mosdepth/{pool}.{hap}.regions.bed.gz.csi",
+        summary=OUTDIR + "/mapping_qc/mosdepth/{pool}.{hap}.mosdepth.summary.txt",
+        distribution=OUTDIR + "/mapping_qc/mosdepth/{pool}.{hap}.mosdepth.global.dist.txt",
+        region_distribution=OUTDIR + "/mapping_qc/mosdepth/{pool}.{hap}.mosdepth.region.dist.txt",
+        regions=OUTDIR + "/mapping_qc/mosdepth/{pool}.{hap}.regions.bed.gz",
+        regions_csi=OUTDIR + "/mapping_qc/mosdepth/{pool}.{hap}.regions.bed.gz.csi",
     log:
-        "logs/mosdepth/{pool}.{hap}.log",
+        LOGDIR + "/mosdepth/{pool}.{hap}.log",
     benchmark:
-        "benchmarks/mosdepth/{pool}.{hap}.tsv",
+        BENCHDIR + "/mosdepth/{pool}.{hap}.tsv",
     conda:
         "../envs/mosdepth.yaml"
     # mosdepth documents no benefit above 4 decompression threads
@@ -67,23 +67,23 @@ rule multiqc:
         rules.multiqc_read_qc.input.fastqc,
         rules.multiqc_read_qc.input.trimmomatic,
         expand(
-            "results/mapping_qc/samtools_stats/{pool}.{hap}.stats.txt",
+            OUTDIR + "/mapping_qc/samtools_stats/{pool}.{hap}.stats.txt",
             pool=POOLS,
             hap=HAPLOTYPES,
         ),
         expand(
-            "results/mapping_qc/mosdepth/{pool}.{hap}.mosdepth.{metric}.txt",
+            OUTDIR + "/mapping_qc/mosdepth/{pool}.{hap}.mosdepth.{metric}.txt",
             pool=POOLS,
             hap=HAPLOTYPES,
             metric=["summary", "global.dist"],
         ),
         config=rules.multiqc_read_qc.input.config,
     output:
-        report="results/multiqc/multiqc_report.html",
+        report=OUTDIR + "/multiqc/multiqc_report.html",
     log:
-        "logs/multiqc/multiqc.log",
+        LOGDIR + "/multiqc/multiqc.log",
     benchmark:
-        "benchmarks/multiqc/multiqc.tsv",
+        BENCHDIR + "/multiqc/multiqc.tsv",
     params:
         extra="--verbose",
     message:

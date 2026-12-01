@@ -7,21 +7,21 @@ rule pypsass:
     input:
         vcf=rules.freebayes_merge.output.vcf,
         csi=rules.freebayes_merge.output.csi,
-        female_bam="results/mapping/female.{hap}.bam",
-        male_bam="results/mapping/male.{hap}.bam",
-        bam_csis=expand("results/mapping/{pool}.{{hap}}.bam.csi", pool=POOLS),
+        female_bam=OUTDIR + "/mapping/female.{hap}.bam",
+        male_bam=OUTDIR + "/mapping/male.{hap}.bam",
+        bam_csis=expand(OUTDIR + "/mapping/{pool}.{{hap}}.bam.csi", pool=POOLS),
         mask=rules.non_callable_mask.output.non_callable,
     output:
-        windows="results/pypsass/{hap}/windows.tsv",
-        pool_specific_snps="results/pypsass/{hap}/pool_specific_snps.tsv",
-        fst_sites="results/pypsass/{hap}/fst_sites.tsv",
-        qc_report="results/pypsass/{hap}/qc_report.txt",
-        figures=directory("results/pypsass/{hap}/figure") if PYPSASS_PLOT else [],
-        dashboard="results/pypsass/{hap}/dashboard.html" if PYPSASS_PLOT else [],
+        windows=OUTDIR + "/pypsass/{hap}/windows.tsv",
+        pool_specific_snps=OUTDIR + "/pypsass/{hap}/pool_specific_snps.tsv",
+        fst_sites=OUTDIR + "/pypsass/{hap}/fst_sites.tsv",
+        qc_report=OUTDIR + "/pypsass/{hap}/qc_report.txt",
+        figures=directory(OUTDIR + "/pypsass/{hap}/figure") if PYPSASS_PLOT else [],
+        dashboard=OUTDIR + "/pypsass/{hap}/dashboard.html" if PYPSASS_PLOT else [],
     log:
-        "logs/pypsass/{hap}.log",
+        LOGDIR + "/pypsass/{hap}.log",
     benchmark:
-        "benchmarks/pypsass/{hap}.tsv",
+        BENCHDIR + "/pypsass/{hap}.tsv",
     conda:
         "../envs/pypsass.yaml"
     threads: 1
@@ -40,7 +40,7 @@ rule pypsass:
         flags=" ".join(
             flag
             for flag, enabled in {
-                "--strict-biallelic": config["pypsass"]["strict_biallelic"],
+                "--biallelic-snps": config["pypsass"]["strict_biallelic"],
                 "--no-plot": not PYPSASS_PLOT,
             }.items()
             if enabled

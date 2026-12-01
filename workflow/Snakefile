@@ -46,21 +46,21 @@ onerror:
 rule all:
     default_target: True
     input:
-        "results/multiqc/read_qc_report.html",
-        "results/multiqc/multiqc_report.html",
+        OUTDIR + "/multiqc/read_qc_report.html",
+        OUTDIR + "/multiqc/multiqc_report.html",
         expand(
-            "results/mapping/{pool}.{hap}.bam{ext}",
+            OUTDIR + "/mapping/{pool}.{hap}.bam{ext}",
             pool=POOLS,
             hap=HAPLOTYPES,
             ext=["", ".csi"],
         ),
         expand(
-            "results/mapping_qc/mosdepth/{pool}.{hap}.regions.bed.gz",
+            OUTDIR + "/mapping_qc/mosdepth/{pool}.{hap}.regions.bed.gz",
             pool=POOLS,
             hap=HAPLOTYPES,
         ),
-        expand("results/callability/{hap}.non_callable.bed", hap=HAPLOTYPES),
-        expand("results/variant_calling/{hap}.vcf.gz", hap=HAPLOTYPES),
+        expand(OUTDIR + "/callability/{hap}.non_callable.bed", hap=HAPLOTYPES),
+        expand(OUTDIR + "/variant_calling/{hap}.vcf.gz", hap=HAPLOTYPES),
         # pyPSASS temporarily deactivated:
-        # expand("results/pypsass/{hap}/windows.tsv", hap=HAPLOTYPES),
-        # expand("results/pypsass/{hap}/dashboard.html", hap=HAPLOTYPES) if PYPSASS_PLOT else [],
+        # expand(OUTDIR + "/pypsass/{hap}/windows.tsv", hap=HAPLOTYPES),
+        # expand(OUTDIR + "/pypsass/{hap}/dashboard.html", hap=HAPLOTYPES) if PYPSASS_PLOT else [],

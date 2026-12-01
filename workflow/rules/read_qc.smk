@@ -5,11 +5,11 @@ rule merge_lanes:
     input:
         get_fastqs_to_merge,
     output:
-        temp("results/merged_fastq/{pool}_{read}.fastq.gz"),
+        temp(OUTDIR + "/merged_fastq/{pool}_{read}.fastq.gz"),
     log:
-        "logs/merge_lanes/{pool}_{read}.log",
+        LOGDIR + "/merge_lanes/{pool}_{read}.log",
     benchmark:
-        "benchmarks/merge_lanes/{pool}_{read}.tsv",
+        BENCHDIR + "/merge_lanes/{pool}_{read}.tsv",
     threads: 1
     message:
         """--- Merging lanes of {wildcards.pool} {wildcards.read} reads."""
@@ -22,16 +22,16 @@ rule trimmomatic:
     input:
         unpack(get_fastqs_to_trim),
     output:
-        r1="results/trimmomatic/{pool}_R1.paired.fastq.gz",
-        r2="results/trimmomatic/{pool}_R2.paired.fastq.gz",
-        r1_unpaired=temp("results/trimmomatic/{pool}_R1.unpaired.fastq.gz"),
-        r2_unpaired=temp("results/trimmomatic/{pool}_R2.unpaired.fastq.gz"),
+        r1=OUTDIR + "/trimmomatic/{pool}_R1.paired.fastq.gz",
+        r2=OUTDIR + "/trimmomatic/{pool}_R2.paired.fastq.gz",
+        r1_unpaired=temp(OUTDIR + "/trimmomatic/{pool}_R1.unpaired.fastq.gz"),
+        r2_unpaired=temp(OUTDIR + "/trimmomatic/{pool}_R2.unpaired.fastq.gz"),
         # kept as an output because MultiQC can't take a log file as input
-        report="results/trimmomatic/{pool}.trimmomatic.txt",
+        report=OUTDIR + "/trimmomatic/{pool}.trimmomatic.txt",
     log:
-        "logs/trimmomatic/{pool}.log",
+        LOGDIR + "/trimmomatic/{pool}.log",
     benchmark:
-        "benchmarks/trimmomatic/{pool}.tsv",
+        BENCHDIR + "/trimmomatic/{pool}.tsv",
     conda:
         "../envs/trimmomatic.yaml"
     threads: 8
@@ -57,12 +57,12 @@ rule fastqc_raw:
     input:
         fastq=get_lane_fastq,
     output:
-        html="results/fastqc/raw/{pool}_{lane}_{read}_fastqc.html",
-        zip="results/fastqc/raw/{pool}_{lane}_{read}_fastqc.zip",
+        html=OUTDIR + "/fastqc/raw/{pool}_{lane}_{read}_fastqc.html",
+        zip=OUTDIR + "/fastqc/raw/{pool}_{lane}_{read}_fastqc.zip",
     log:
-        "logs/fastqc/raw/{pool}_{lane}_{read}.log",
+        LOGDIR + "/fastqc/raw/{pool}_{lane}_{read}.log",
     benchmark:
-        "benchmarks/fastqc/raw/{pool}_{lane}_{read}.tsv",
+        BENCHDIR + "/fastqc/raw/{pool}_{lane}_{read}.tsv",
     threads: 1
     params:
         extra="--quiet",
@@ -75,14 +75,14 @@ rule fastqc_raw:
 rule fastqc_trimmed:
     """Report the quality of one read file of a pool after trimming."""
     input:
-        fastq="results/trimmomatic/{pool}_{read}.paired.fastq.gz",
+        fastq=OUTDIR + "/trimmomatic/{pool}_{read}.paired.fastq.gz",
     output:
-        html="results/fastqc/trimmed/{pool}_{read}_fastqc.html",
-        zip="results/fastqc/trimmed/{pool}_{read}_fastqc.zip",
+        html=OUTDIR + "/fastqc/trimmed/{pool}_{read}_fastqc.html",
+        zip=OUTDIR + "/fastqc/trimmed/{pool}_{read}_fastqc.zip",
     log:
-        "logs/fastqc/trimmed/{pool}_{read}.log",
+        LOGDIR + "/fastqc/trimmed/{pool}_{read}.log",
     benchmark:
-        "benchmarks/fastqc/trimmed/{pool}_{read}.tsv",
+        BENCHDIR + "/fastqc/trimmed/{pool}_{read}.tsv",
     threads: 1
     params:
         extra="--quiet",
@@ -98,19 +98,19 @@ rule multiqc_read_qc:
         fastqc=[
             *RAW_FASTQC_ZIPS,
             *expand(
-                "results/fastqc/trimmed/{pool}_{read}_fastqc.zip",
+                OUTDIR + "/fastqc/trimmed/{pool}_{read}_fastqc.zip",
                 pool=POOLS,
                 read=READS,
             ),
         ],
-        trimmomatic=expand("results/trimmomatic/{pool}.trimmomatic.txt", pool=POOLS),
+        trimmomatic=expand(OUTDIR + "/trimmomatic/{pool}.trimmomatic.txt", pool=POOLS),
         config=workflow.source_path("../resources/multiqc_config.yaml"),
     output:
-        report="results/multiqc/read_qc_report.html",
+        report=OUTDIR + "/multiqc/read_qc_report.html",
     log:
-        "logs/multiqc/read_qc.log",
+        LOGDIR + "/multiqc/read_qc.log",
     benchmark:
-        "benchmarks/multiqc/read_qc.tsv",
+        BENCHDIR + "/multiqc/read_qc.tsv",
     params:
         extra="--verbose",
     message:

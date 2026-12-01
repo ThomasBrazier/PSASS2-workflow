@@ -1,3 +1,6 @@
+# name of this run: everything it writes goes in results/{sample_name}/
+sample_name: "sample"
+
 sample_sheet: "config/samples.tsv"
 
 trimmomatic:

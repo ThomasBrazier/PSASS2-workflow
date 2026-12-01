@@ -36,6 +36,7 @@ The sample sheet linked in `config/config.yaml` (default: `config/samples.tsv`) 
 
 Set in `config/config.yaml`:
 
+- `sample_name` (required): name of the run. All outputs, logs and benchmarks are written to `results/{sample_name}/`, so runs with different names don't overwrite each other. Use letters, digits, `.`, `_` and `-`, starting with a letter or digit.
 - `trimmomatic/adapters`: adapter FASTA, either a file name bundled with Trimmomatic (default: `TruSeq3-PE-2.fa`) or a path to your own file. For two-colour chemistry such as NovaSeq or NextSeq, `TruSeq3-PE-2-GGGGG.fa` also trims polyG tails.
 - `trimmomatic/min_length`: read pairs with a read shorter than this after trimming are not used for mapping (default: 36).
 
@@ -55,36 +56,36 @@ Set in `config/config.yaml`:
 - `freebayes/skip_coverage`: skip alignments overlapping positions above this depth, or 0 for no limit (default: 0). This can shorten the runtime on collapsed repeats, but also removes data near those positions.
 - `freebayes/haplotype_length`: nearby variants separated by at most this many matching bases are merged into one complex record, or -1 to never merge them (default: -1). pyPSASS drops merged records, so merging loses SNPs.
 - `freebayes/no_mnps`: do not call multi-nucleotide polymorphisms, so adjacent SNPs stay separate records (default: true).
-- `pypsass/*`: settings of pyPSASS, which searches each haplotype for sex-linked regions. They map to the options of the same name (`window_size` is `--window-size`, and so on); see `pypsass_readme.md`. `pypsass/plot: false` skips the figures and dashboard, so R is not needed. Outputs are in `results/pypsass/{hap}/`.
+- `pypsass/*`: settings of pyPSASS, which searches each haplotype for sex-linked regions. They map to the options of the same name (`window_size` is `--window-size`, and so on, except that `strict_biallelic` is `--biallelic-snps`); see `pypsass_readme.md`. `pypsass/plot: false` skips the figures and dashboard, so R is not needed. Outputs are in `results/{sample_name}/pypsass/{hap}/`.
 - `freebayes/group_contigs_below`: contigs shorter than this many bases, such as unplaced scaffolds, share one freebayes chunk, and every other contig is its own chunk (default: 1000000). Set it to 0 to give each contig its own chunk. The setting only changes how the work is split, not the variants.
 
 Trimming removes adapters only, with no quality trimming.
 
 ### Output
 
-- `results/multiqc/read_qc_report.html`: read QC results of both pools. To check them before mapping, run `snakemake results/multiqc/read_qc_report.html`.
-- `results/multiqc/multiqc_report.html`: read and mapping QC results of both pools
-- `results/fastqc/raw/{pool}_{lane}_{R1,R2}_fastqc.{html,zip}`: FastQC reports of each lane before trimming
-- `results/fastqc/trimmed/{pool}_{R1,R2}_fastqc.{html,zip}`: FastQC reports of each pool after trimming
-- `results/merged_fastq/{pool}_{R1,R2}.fastq.gz`: merged reads of a pool with several lanes, deleted once they have been trimmed
-- `results/trimmomatic/{pool}_{R1,R2}.paired.fastq.gz`: trimmed reads used for mapping. These take about as much disk as the raw reads.
-- `results/trimmomatic/{pool}.trimmomatic.txt`: Trimmomatic report
-- `results/minibwa_index/{hap}.*`: miniBWA index of each haplotype
-- `results/mapping/{pool}.{hap}.bam`: coordinate-sorted alignments with duplicates marked, with the pool name as read group ID and sample
-- `results/mapping/{pool}.{hap}.bam.csi`: index of the alignments
-- `results/mapping/{pool}.{hap}.markdup_stats.txt`: duplicate statistics from `samtools markdup`
-- `results/mapping_qc/samtools_stats/{pool}.{hap}.stats.txt`: alignment metrics on all reads
-- `results/mapping_qc/mosdepth/{pool}.{hap}.mosdepth.*.txt`: depth on non-duplicate reads that reach `min_mapq`
-- `results/mapping_qc/mosdepth/{pool}.{hap}.regions.bed.gz`: coverage map along the genome, in BED format with the mean depth of each window (`chrom`, `start`, `end`, `mean_depth`), counting the same reads as the depth report. The index is alongside it (`.csi`).
-- `results/callability/{hap}.non_callable.bed`: mask of the non-callable regions of a haplotype, in BED format
-- `results/callability/{hap}.callable.bed`: the regions of the haplotype outside the mask
-- `results/callability/quantized/{pool}.{hap}.quantized.bed.gz`: depth class along the haplotype in each pool
-- `results/mappability/{hap}.mappable.bed`: mappable regions of a haplotype
-- `results/genmap_index/{hap}/`: GenMap index of a haplotype
-- `results/variant_calling/{hap}.vcf.gz`: variants of both pools on a haplotype, one sample per pool. The index is alongside it (`.csi`).
-- `results/variant_calling/chunks/{hap}/{chunk}.bed`: regions of each freebayes chunk, where chunk `000000` holds the contigs below `freebayes/group_contigs_below`
-- `logs/{rule}/*.log`: log of each job
-- `benchmarks/{rule}/*.tsv`: runtime and peak memory of each job, in a file named like its log. `s` is the runtime in seconds and `max_rss` the peak memory in MB. Use these to adjust the resources in a profile.
+- `results/{sample_name}/multiqc/read_qc_report.html`: read QC results of both pools. To check them before mapping, run `snakemake results/{sample_name}/multiqc/read_qc_report.html`.
+- `results/{sample_name}/multiqc/multiqc_report.html`: read and mapping QC results of both pools
+- `results/{sample_name}/fastqc/raw/{pool}_{lane}_{R1,R2}_fastqc.{html,zip}`: FastQC reports of each lane before trimming
+- `results/{sample_name}/fastqc/trimmed/{pool}_{R1,R2}_fastqc.{html,zip}`: FastQC reports of each pool after trimming
+- `results/{sample_name}/merged_fastq/{pool}_{R1,R2}.fastq.gz`: merged reads of a pool with several lanes, deleted once they have been trimmed
+- `results/{sample_name}/trimmomatic/{pool}_{R1,R2}.paired.fastq.gz`: trimmed reads used for mapping. These take about as much disk as the raw reads.
+- `results/{sample_name}/trimmomatic/{pool}.trimmomatic.txt`: Trimmomatic report
+- `results/{sample_name}/minibwa_index/{hap}.*`: miniBWA index of each haplotype
+- `results/{sample_name}/mapping/{pool}.{hap}.bam`: coordinate-sorted alignments with duplicates marked, with the pool name as read group ID and sample
+- `results/{sample_name}/mapping/{pool}.{hap}.bam.csi`: index of the alignments
+- `results/{sample_name}/mapping/{pool}.{hap}.markdup_stats.txt`: duplicate statistics from `samtools markdup`
+- `results/{sample_name}/mapping_qc/samtools_stats/{pool}.{hap}.stats.txt`: alignment metrics on all reads
+- `results/{sample_name}/mapping_qc/mosdepth/{pool}.{hap}.mosdepth.*.txt`: depth on non-duplicate reads that reach `min_mapq`
+- `results/{sample_name}/mapping_qc/mosdepth/{pool}.{hap}.regions.bed.gz`: coverage map along the genome, in BED format with the mean depth of each window (`chrom`, `start`, `end`, `mean_depth`), counting the same reads as the depth report. The index is alongside it (`.csi`).
+- `results/{sample_name}/callability/{hap}.non_callable.bed`: mask of the non-callable regions of a haplotype, in BED format
+- `results/{sample_name}/callability/{hap}.callable.bed`: the regions of the haplotype outside the mask
+- `results/{sample_name}/callability/quantized/{pool}.{hap}.quantized.bed.gz`: depth class along the haplotype in each pool
+- `results/{sample_name}/mappability/{hap}.mappable.bed`: mappable regions of a haplotype
+- `results/{sample_name}/genmap_index/{hap}/`: GenMap index of a haplotype
+- `results/{sample_name}/variant_calling/{hap}.vcf.gz`: variants of both pools on a haplotype, one sample per pool. The index is alongside it (`.csi`).
+- `results/{sample_name}/variant_calling/chunks/{hap}/{chunk}.bed`: regions of each freebayes chunk, where chunk `000000` holds the contigs below `freebayes/group_contigs_below`
+- `results/{sample_name}/logs/{rule}/*.log`: log of each job
+- `results/{sample_name}/benchmarks/{rule}/*.tsv`: runtime and peak memory of each job, in a file named like its log. `s` is the runtime in seconds and `max_rss` the peak memory in MB. Use these to adjust the resources in a profile.
 
 Duplicates are flagged (SAM flag 1024) but kept in the BAM files. Optical duplicates are not distinguished from PCR duplicates.
 
@@ -121,7 +122,7 @@ Variants are called on the whole genome, including the regions in the non-callab
 To remove the masked regions:
 
 ```bash
-bcftools view -T ^results/callability/{hap}.non_callable.bed results/variant_calling/{hap}.vcf.gz
+bcftools view -T ^results/{sample_name}/callability/{hap}.non_callable.bed results/{sample_name}/variant_calling/{hap}.vcf.gz
 ```
 
 ### Resources

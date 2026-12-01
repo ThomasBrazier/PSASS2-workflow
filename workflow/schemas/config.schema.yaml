@@ -2,6 +2,11 @@ $schema: "https://json-schema.org/draft/2020-12/schema"
 type: object
 description: main configuration schema for the workflow
 properties:
+  sample_name:
+    type: string
+    pattern: "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    description: name of the run, whose outputs, logs and benchmarks go in results/{sample_name}/, mandatory
+
   sample_sheet:
     type: string
     description: path to sample sheet, mandatory
@@ -191,4 +196,5 @@ properties:
         default: true
 
 required:
+  - sample_name
   - sample_sheet

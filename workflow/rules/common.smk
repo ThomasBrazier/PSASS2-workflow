@@ -33,6 +33,12 @@ wildcard_constraints:
 validate(config, schema="../schemas/config.schema.yaml")
 
 
+# everything a run writes goes in the folder of its sample
+OUTDIR = f"results/{config['sample_name']}"
+LOGDIR = f"{OUTDIR}/logs"
+BENCHDIR = f"{OUTDIR}/benchmarks"
+
+
 def find_sample_sheet_problems(samples):
     """Return what the schema can't check and would make a sample sheet unusable."""
     problems = []
@@ -70,7 +76,7 @@ PYPSASS_PLOT = config["pypsass"]["plot"]
 
 
 RAW_FASTQC_ZIPS = [
-    f"results/fastqc/raw/{pool}_{lane}_{read}_fastqc.zip"
+    f"{OUTDIR}/fastqc/raw/{pool}_{lane}_{read}_fastqc.zip"
     for pool, lane in samples.index
     for read in READS
 ]
@@ -87,7 +93,7 @@ def get_fastqs_to_trim(wildcards):
     if len(lanes) == 1:
         return {"r1": lanes["fastq_R1"].iloc[0], "r2": lanes["fastq_R2"].iloc[0]}
     return {
-        read.lower(): f"results/merged_fastq/{wildcards.pool}_{read}.fastq.gz"
+        read.lower(): f"{OUTDIR}/merged_fastq/{wildcards.pool}_{read}.fastq.gz"
         for read in READS
     }
 
@@ -106,7 +112,7 @@ def get_chunk_vcfs(wildcards):
     """Return the VCF path of each freebayes chunk of a haplotype."""
     chunks = checkpoints.freebayes_chunks.get(hap=wildcards.hap).output.chunks
     return expand(
-        "results/variant_calling/chunk_vcfs/{hap}/{chunk}.vcf",
+        OUTDIR + "/variant_calling/chunk_vcfs/{hap}/{chunk}.vcf",
         hap=wildcards.hap,
         chunk=glob_wildcards(f"{chunks}/{{chunk}}.bed").chunk,
     )

@@ -22,12 +22,18 @@ def read_rules() -> dict[str, str]:
 
 
 RULES = read_rules()
+FOLDERS = {"log": "LOGDIR", "benchmark": "BENCHDIR"}
 
 
 def directive_path(rule_text: str, directive: str) -> str | None:
-    """Return the path given to a directive of a rule, or None without one."""
+    """Return the path given to a directive of a rule, or None without one.
+
+    The path is returned as written after its folder variable, such as LOGDIR.
+    """
     match = re.search(
-        rf'^    {directive}:\n        "([^"]+)",$', rule_text, re.MULTILINE
+        rf'^    {directive}:\n        {FOLDERS[directive]} \+ "([^"]+)",$',
+        rule_text,
+        re.MULTILINE,
     )
     return match.group(1) if match else None
 
@@ -50,7 +56,7 @@ def test_rule_has_a_log(rule):
 @pytest.mark.parametrize("rule", RULES)
 def test_rule_benchmark_mirrors_its_log(rule):
     log = directive_path(RULES[rule], "log")
-    expected = log.replace("logs/", "benchmarks/", 1).removesuffix(".log") + ".tsv"
+    expected = log.removesuffix(".log") + ".tsv"
     assert directive_path(RULES[rule], "benchmark") == expected
 
 
@@ -60,3 +66,16 @@ def test_slurm_resources_name_existing_rules():
     names = re.findall(r"^  (\w+):$", section, re.MULTILINE)
     assert names
     assert set(names) <= set(RULES)
+
+
+def test_no_path_is_outside_the_sample_folder():
+    """Outputs, logs and benchmarks are built from OUTDIR, LOGDIR and BENCHDIR."""
+    hard_coded = re.compile(r"""["'#^](results|logs|benchmarks)/""")
+    files = [REPO / "workflow" / "Snakefile", *(REPO / "workflow" / "rules").glob("*.smk")]
+    found = [
+        f"{path.name}: {line.strip()}"
+        for path in files
+        for line in path.read_text().splitlines()
+        if hard_coded.search(line) and not line.startswith("OUTDIR = ")
+    ]
+    assert not found

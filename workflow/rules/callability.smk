@@ -5,12 +5,12 @@ rule uncompressed_reference:
     input:
         fasta=get_haplotype_fasta,
     output:
-        fasta=temp("results/reference/{hap}.fa"),
-        fai=temp("results/reference/{hap}.fa.fai"),
+        fasta=temp(OUTDIR + "/reference/{hap}.fa"),
+        fai=temp(OUTDIR + "/reference/{hap}.fa.fai"),
     log:
-        "logs/uncompressed_reference/{hap}.log",
+        LOGDIR + "/uncompressed_reference/{hap}.log",
     benchmark:
-        "benchmarks/uncompressed_reference/{hap}.tsv",
+        BENCHDIR + "/uncompressed_reference/{hap}.tsv",
     conda:
         "../envs/samtools.yaml"
     threads: 1
@@ -33,16 +33,16 @@ rule mosdepth_quantize:
         csi=rules.minibwa_map.output.csi,
         summary=rules.mosdepth.output.summary,
     output:
-        quantized="results/callability/quantized/{pool}.{hap}.quantized.bed.gz",
-        quantized_csi="results/callability/quantized/{pool}.{hap}.quantized.bed.gz.csi",
-        summary=temp("results/callability/quantized/{pool}.{hap}.mosdepth.summary.txt"),
+        quantized=OUTDIR + "/callability/quantized/{pool}.{hap}.quantized.bed.gz",
+        quantized_csi=OUTDIR + "/callability/quantized/{pool}.{hap}.quantized.bed.gz.csi",
+        summary=temp(OUTDIR + "/callability/quantized/{pool}.{hap}.mosdepth.summary.txt"),
         distribution=temp(
-            "results/callability/quantized/{pool}.{hap}.mosdepth.global.dist.txt"
+            OUTDIR + "/callability/quantized/{pool}.{hap}.mosdepth.global.dist.txt"
         ),
     log:
-        "logs/mosdepth_quantize/{pool}.{hap}.log",
+        LOGDIR + "/mosdepth_quantize/{pool}.{hap}.log",
     benchmark:
-        "benchmarks/mosdepth_quantize/{pool}.{hap}.tsv",
+        BENCHDIR + "/mosdepth_quantize/{pool}.{hap}.tsv",
     conda:
         "../envs/mosdepth.yaml"
     # mosdepth documents no benefit above 4 decompression threads
@@ -84,11 +84,11 @@ rule genmap_index:
     input:
         fasta=rules.uncompressed_reference.output.fasta,
     output:
-        index=directory("results/genmap_index/{hap}"),
+        index=directory(OUTDIR + "/genmap_index/{hap}"),
     log:
-        "logs/genmap_index/{hap}.log",
+        LOGDIR + "/genmap_index/{hap}.log",
     benchmark:
-        "benchmarks/genmap_index/{hap}.tsv",
+        BENCHDIR + "/genmap_index/{hap}.tsv",
     conda:
         "../envs/genmap.yaml"
     threads: 1
@@ -111,11 +111,11 @@ rule genmap_map:
     input:
         index=rules.genmap_index.output.index,
     output:
-        bedgraph=temp("results/mappability/{hap}.bedgraph"),
+        bedgraph=temp(OUTDIR + "/mappability/{hap}.bedgraph"),
     log:
-        "logs/genmap_map/{hap}.log",
+        LOGDIR + "/genmap_map/{hap}.log",
     benchmark:
-        "benchmarks/genmap_map/{hap}.tsv",
+        BENCHDIR + "/genmap_map/{hap}.tsv",
     conda:
         "../envs/genmap.yaml"
     threads: 8
@@ -140,11 +140,11 @@ rule mappable_bed:
     input:
         bedgraph=rules.genmap_map.output.bedgraph,
     output:
-        mappable="results/mappability/{hap}.mappable.bed",
+        mappable=OUTDIR + "/mappability/{hap}.mappable.bed",
     log:
-        "logs/mappable_bed/{hap}.log",
+        LOGDIR + "/mappable_bed/{hap}.log",
     benchmark:
-        "benchmarks/mappable_bed/{hap}.tsv",
+        BENCHDIR + "/mappable_bed/{hap}.tsv",
     conda:
         "../envs/bedtools.yaml"
     threads: 1
@@ -166,12 +166,12 @@ rule genome_file:
     input:
         fasta=get_haplotype_fasta,
     output:
-        genome="results/callability/{hap}.genome",
-        fai=temp("results/callability/{hap}.fai"),
+        genome=OUTDIR + "/callability/{hap}.genome",
+        fai=temp(OUTDIR + "/callability/{hap}.fai"),
     log:
-        "logs/genome_file/{hap}.log",
+        LOGDIR + "/genome_file/{hap}.log",
     benchmark:
-        "benchmarks/genome_file/{hap}.tsv",
+        BENCHDIR + "/genome_file/{hap}.tsv",
     conda:
         "../envs/samtools.yaml"
     threads: 1
@@ -192,20 +192,20 @@ rule non_callable_mask:
     """Write the callable regions of a haplotype and their complement, the non-callable mask. A callable base is mappable, reaches min_depth in at least one pool, and is not at high coverage in either pool."""
     input:
         quantized=expand(
-            "results/callability/quantized/{pool}.{{hap}}.quantized.bed.gz",
+            OUTDIR + "/callability/quantized/{pool}.{{hap}}.quantized.bed.gz",
             pool=POOLS,
         ),
         mappable=rules.mappable_bed.output.mappable,
         genome=rules.genome_file.output.genome,
     output:
-        callable="results/callability/{hap}.callable.bed",
-        non_callable="results/callability/{hap}.non_callable.bed",
-        callable_any=temp("results/callability/{hap}.callable_any.bed"),
-        high_any=temp("results/callability/{hap}.high_any.bed"),
+        callable=OUTDIR + "/callability/{hap}.callable.bed",
+        non_callable=OUTDIR + "/callability/{hap}.non_callable.bed",
+        callable_any=temp(OUTDIR + "/callability/{hap}.callable_any.bed"),
+        high_any=temp(OUTDIR + "/callability/{hap}.high_any.bed"),
     log:
-        "logs/non_callable_mask/{hap}.log",
+        LOGDIR + "/non_callable_mask/{hap}.log",
     benchmark:
-        "benchmarks/non_callable_mask/{hap}.tsv",
+        BENCHDIR + "/non_callable_mask/{hap}.tsv",
     conda:
         "../envs/bedtools.yaml"
     threads: 1
