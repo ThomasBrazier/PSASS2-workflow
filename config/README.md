@@ -11,6 +11,8 @@ The workflow is built using [snakemake](https://snakemake.readthedocs.io/en/stab
 6. Map depth along each haplotype in fixed windows (`mosdepth`)
 7. Build a mask of the non-callable regions of each haplotype from the depth of both pools (`mosdepth --quantize`) and mappability (`GenMap`, `bedtools`)
 8. Call variants of both pools jointly on each haplotype, one chunk at a time (`freebayes --pooled-continuous`), then merge the chunks (`bcftools`)
+9. Search each haplotype for sex-linked regions from the variants and the depth of both pools (`PSASS2`)
+10. With two haplotypes, compare the segregation hypotheses (Z, W and X) between them (`pypsass-hypotheses`, part of PSASS2)
 
 ## Running the workflow
 
@@ -55,8 +57,13 @@ Set in `config/config.yaml`:
 - `freebayes/use_best_n_alleles`: number of SNP alleles evaluated at a site, ranked by summed quality, or 0 for all of them (default: 4). Lower values shorten the runtime but can miss low-frequency alleles.
 - `freebayes/skip_coverage`: skip alignments overlapping positions above this depth, or 0 for no limit (default: 0). This can shorten the runtime on collapsed repeats, but also removes data near those positions.
 - `freebayes/haplotype_length`: nearby variants separated by at most this many matching bases are merged into one complex record, or -1 to never merge them (default: -1). PSASS2 drops merged records, so merging loses SNPs.
-- `freebayes/no_mnps`: do not call multi-nucleotide polymorphisms, so adjacent SNPs stay separate records (default: true).
-- `psass2/*`: settings of PSASS2, which searches each haplotype for sex-linked regions. They map to the options of the same name (`window_size` is `--window-size`, and so on, except that `strict_biallelic` is `--biallelic-snps`); see `psass2_readme.md`. `psass2/plot: false` skips the figures and dashboard, so R is not needed. Outputs are in `results/{sample_name}/psass2/{hap}/`.
+- `psass2/*`: settings of PSASS2, which searches each haplotype for sex-linked regions. Every key maps to the option of the same name (`window_size` is `--window-size`, and so on) and defaults to the value PSASS2 uses; see `psass2_readme.md`. Outputs are in `results/{sample_name}/psass2/{hap}/`.
+    - `pool_size_female`, `pool_size_male`: diploid individuals in each pool. Set them if you know them: they improve the sex-linkage model and add the pool-model SFS (`sfs.tsv`). `null` leaves the option off.
+    - `plot: false` skips the figures and dashboards, so R is not needed (`--no-plot`).
+    - `--min-alternate-count` and `--min-alternate-fraction` have no key here: they are taken from `freebayes/*`, the thresholds the variants were called with.
+    - `range_het` and `range_hom` take a width, or the frequency interval itself as `"MIN,MAX"`.
+    - Keep `"off"` and `"on"` in quotes, because YAML reads them unquoted as booleans.
+- `psass2/hypotheses/*`: `window_size`, `step` and `min_contig_length` of the comparison of the two haplotypes, which only runs when there are two.
 - `freebayes/group_contigs_below`: contigs shorter than this many bases, such as unplaced scaffolds, share one freebayes chunk, and every other contig is its own chunk (default: 1000000). Set it to 0 to give each contig its own chunk. The setting only changes how the work is split, not the variants.
 
 Trimming removes adapters only, with no quality trimming.
@@ -84,6 +91,13 @@ Trimming removes adapters only, with no quality trimming.
 - `results/{sample_name}/genmap_index/{hap}/`: GenMap index of a haplotype
 - `results/{sample_name}/variant_calling/{hap}.vcf.gz`: variants of both pools on a haplotype, one sample per pool. The index is alongside it (`.csi`).
 - `results/{sample_name}/variant_calling/chunks/{hap}/{chunk}.bed`: regions of each freebayes chunk, where chunk `000000` holds the contigs below `freebayes/group_contigs_below`
+- `results/{sample_name}/psass2/{hap}/windows.tsv`: statistics of both pools in sliding windows
+- `results/{sample_name}/psass2/{hap}/pool_specific_snps.tsv` and `pool_specific_indels.tsv`: variants specific to one pool
+- `results/{sample_name}/psass2/{hap}/fst_sites.tsv`: sites with Fst of at least `psass2/min_fst`
+- `results/{sample_name}/psass2/{hap}/summary.json` and `qc_report.txt`: genome-wide statistics, read counts and depth of both pools
+- `results/{sample_name}/psass2/{hap}/figure/` and `dashboard.html`: figures and interactive dashboard, unless `psass2/plot` is false. `dashboard_files.json` lists the BAM and VCF files that `pypsass-view` serves with the dashboard.
+- `results/{sample_name}/psass2/{hap}/sex_model_sites.tsv`: sites of the sex-linkage model, unless `psass2/sex_model` is `"off"`. See `psass2_readme.md` for all columns.
+- `results/{sample_name}/psass2/hypotheses/`: `hypotheses_by_contig.tsv` and `hypothesis_windows.tsv`, counts of the SNPs expected under the Z, W and X hypotheses in both haplotypes, and the figure `hypotheses.jpeg` (`.rds`) unless `psass2/plot` is false. No sex system is called here: compare the panels.
 - `results/{sample_name}/logs/{rule}/*.log`: log of each job
 - `results/{sample_name}/benchmarks/{rule}/*.tsv`: runtime and peak memory of each job, in a file named like its log. `s` is the runtime in seconds and `max_rss` the peak memory in MB. Use these to adjust the resources in a profile.
 
@@ -95,7 +109,7 @@ These are comparisons to look at in the MultiQC report. The workflow doesn't sto
 
 - Male and female pools should have similar depth, mapping rate and duplicate rate, because large differences between pools can look like sex signal.
 - The same pool should give similar results on `hap1` and `hap2`.
-- Look at the share of the genome at 10x or more, the default minimum depth of `psass analyze`.
+- Look at the share of the genome at 10x or more, the default of `psass2/min_depth`.
 
 ### Non-callable mask
 

@@ -5,6 +5,7 @@ trimming and merge_lanes only uses cat.
 """
 
 import gzip
+import re
 import shutil
 import subprocess
 from collections.abc import Callable
@@ -177,3 +178,66 @@ def test_merge_lanes_writes_a_log_and_a_benchmark(workdir):
     assert (outdir / "logs" / "merge_lanes" / "male_R1.log").exists()
     header = (outdir / "benchmarks" / "merge_lanes" / "male_R1.tsv").read_text()
     assert header.startswith("s\t")
+
+
+def planned_jobs(stdout: str, rule: str) -> int:
+    """Return the number of jobs of a rule in the job table of a dry run."""
+    match = re.search(rf"^{rule}\s+(\d+)$", stdout, re.MULTILINE)
+    return int(match.group(1)) if match else 0
+
+
+@pytest.mark.parametrize("plot", [True, False])
+def test_default_target_runs_psass2_on_each_haplotype(workdir, plot):
+    if not plot:
+        config = workdir / "config" / "config.yaml"
+        config.write_text(config.read_text().replace("psass2:\n", "psass2:\n  plot: false\n"))
+    result = run_snakemake(workdir, "-n", "--forceall")
+    assert result.returncode == 0, result.stderr
+    assert planned_jobs(result.stdout, "psass2") == 2
+    assert planned_jobs(result.stdout, "psass2_hypotheses") == 1
+
+
+def test_one_haplotype_has_no_hypotheses_comparison(workdir):
+    edit_sheet(workdir, lambda s: drop_column(s, 5))
+    result = run_snakemake(workdir, "-n", "--forceall")
+    assert result.returncode == 0, result.stderr
+    assert planned_jobs(result.stdout, "psass2") == 1
+    assert planned_jobs(result.stdout, "psass2_hypotheses") == 0
+
+
+def schema_defaults(properties: dict) -> dict:
+    """Return the default value of each property of a schema object."""
+    return {
+        name: schema_defaults(entry["properties"])
+        if "properties" in entry
+        else entry["default"]
+        for name, entry in properties.items()
+    }
+
+
+def test_default_config_matches_the_schema_defaults():
+    yaml = pytest.importorskip("yaml")
+    schema = yaml.safe_load((REPO / "workflow/schemas/config.schema.yaml").read_text())
+    config = yaml.safe_load((REPO / "config/config.yaml").read_text())
+    assert config["psass2"] == schema_defaults(schema["properties"]["psass2"]["properties"])
+
+
+@pytest.mark.parametrize("pool_size", [None, 20])
+def test_unset_options_are_left_off_the_psass2_command(workdir, pool_size):
+    if pool_size:
+        config = workdir / "config" / "config.yaml"
+        config.write_text(
+            config.read_text().replace(
+                "psass2:\n", f"psass2:\n  pool_size_female: {pool_size}\n"
+            )
+        )
+    # with the chunks already there, the dry run can plan past the checkpoint
+    chunks = workdir / "results/test/variant_calling/chunks/hap1"
+    chunks.mkdir(parents=True)
+    (chunks / "000000.bed").write_text("c\t0\t1\n")
+    result = run_snakemake(workdir, "-n", "-p", "results/test/psass2/hap1/windows.tsv")
+    assert result.returncode == 0, result.stderr
+    assert "--sex-model auto" in result.stdout
+    assert "--pool-size-male" not in result.stdout
+    assert "--sex-min-block" not in result.stdout
+    assert ("--pool-size-female 20" in result.stdout) == bool(pool_size)

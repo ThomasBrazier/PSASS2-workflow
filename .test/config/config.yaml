@@ -28,3 +28,9 @@ freebayes:
   haplotype_length: -1
   no_mnps: true
   group_contigs_below: 20000
+
+# small windows and a low depth threshold for the short, shallow test data
+psass2:
+  window_size: 5000
+  output_resolution: 1000
+  min_depth: 3

@@ -30,16 +30,39 @@ freebayes:
   haplotype_length: -1
   group_contigs_below: 1000000
 
+# options of PSASS2, with its default values. --min-alternate-count and
+# --min-alternate-fraction are taken from the freebayes section.
 psass2:
   window_size: 100000
   output_resolution: 10000
   min_depth: 10
   min_fst: 0.1
   min_map_quality: 20
-  strict_biallelic: false
+  biallelic_snps: false
+  indel_size_weight: "off"
   freq_het: 0.5
   range_het: 0.15
   freq_hom: 1
   range_hom: 0.05
-  figure_contigs: 10
+  sfs_samples: 30
+  # diploid individuals in each pool, or null if unknown
+  pool_size_female: null
+  pool_size_male: null
+  sequencing_error: 0.001
+  sex_model: "auto"
+  sex_likelihood: "auto"
+  overdispersion: "estimate"
+  estimate_error: false
+  min_minor_reads: 2
+  min_model_sites: 5
+  posterior_threshold: 0.5
+  bootstrap: 0
+  # null: twice window_size
+  sex_min_block: null
+  figure_contigs: 20
   plot: true
+  # comparison of the two haplotypes, only run when there are two
+  hypotheses:
+    window_size: 10000
+    step: 1000
+    min_contig_length: 0

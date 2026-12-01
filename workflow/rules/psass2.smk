@@ -14,10 +14,20 @@ rule psass2:
     output:
         windows=OUTDIR + "/psass2/{hap}/windows.tsv",
         pool_specific_snps=OUTDIR + "/psass2/{hap}/pool_specific_snps.tsv",
+        pool_specific_indels=OUTDIR + "/psass2/{hap}/pool_specific_indels.tsv",
         fst_sites=OUTDIR + "/psass2/{hap}/fst_sites.tsv",
+        summary=OUTDIR + "/psass2/{hap}/summary.json",
+        sex_sites=(
+            OUTDIR + "/psass2/{hap}/sex_model_sites.tsv"
+            if config["psass2"]["sex_model"] != "off"
+            else []
+        ),
         qc_report=OUTDIR + "/psass2/{hap}/qc_report.txt",
         figures=directory(OUTDIR + "/psass2/{hap}/figure") if PSASS2_PLOT else [],
         dashboard=OUTDIR + "/psass2/{hap}/dashboard.html" if PSASS2_PLOT else [],
+        dashboard_files=(
+            OUTDIR + "/psass2/{hap}/dashboard_files.json" if PSASS2_PLOT else []
+        ),
     log:
         LOGDIR + "/psass2/{hap}.log",
     benchmark:
@@ -37,10 +47,34 @@ rule psass2:
         range_hom=lookup(within=config, dpath="psass2/range_hom"),
         min_map_quality=lookup(within=config, dpath="psass2/min_map_quality"),
         figure_contigs=lookup(within=config, dpath="psass2/figure_contigs"),
+        indel_size_weight=lookup(within=config, dpath="psass2/indel_size_weight"),
+        sfs_samples=lookup(within=config, dpath="psass2/sfs_samples"),
+        sequencing_error=lookup(within=config, dpath="psass2/sequencing_error"),
+        sex_model=lookup(within=config, dpath="psass2/sex_model"),
+        sex_likelihood=lookup(within=config, dpath="psass2/sex_likelihood"),
+        overdispersion=lookup(within=config, dpath="psass2/overdispersion"),
+        min_minor_reads=lookup(within=config, dpath="psass2/min_minor_reads"),
+        min_model_sites=lookup(within=config, dpath="psass2/min_model_sites"),
+        posterior_threshold=lookup(within=config, dpath="psass2/posterior_threshold"),
+        bootstrap=lookup(within=config, dpath="psass2/bootstrap"),
+        # PSASS2 asks for the thresholds the variants were called with
+        min_alternate_count=lookup(
+            within=config, dpath="freebayes/min_alternate_count"
+        ),
+        min_alternate_fraction=lookup(
+            within=config, dpath="freebayes/min_alternate_fraction"
+        ),
+        # options without a value unless the config gives one
+        optional=" ".join(
+            f"--{key.replace('_', '-')} {config['psass2'][key]}"
+            for key in ("pool_size_female", "pool_size_male", "sex_min_block")
+            if config["psass2"][key] is not None
+        ),
         flags=" ".join(
             flag
             for flag, enabled in {
-                "--biallelic-snps": config["psass2"]["strict_biallelic"],
+                "--biallelic-snps": config["psass2"]["biallelic_snps"],
+                "--estimate-error": config["psass2"]["estimate_error"],
                 "--no-plot": not PSASS2_PLOT,
             }.items()
             if enabled
@@ -63,6 +97,62 @@ rule psass2:
             --freq-hom {params.freq_hom} --range-hom {params.range_hom} \
             --min-map-quality {params.min_map_quality} \
             --figure-contigs {params.figure_contigs} \
-            {params.flags} \
+            --indel-size-weight {params.indel_size_weight} \
+            --sfs-samples {params.sfs_samples} \
+            --sequencing-error {params.sequencing_error} \
+            --sex-model {params.sex_model} \
+            --sex-likelihood {params.sex_likelihood} \
+            --overdispersion {params.overdispersion} \
+            --min-minor-reads {params.min_minor_reads} \
+            --min-model-sites {params.min_model_sites} \
+            --posterior-threshold {params.posterior_threshold} \
+            --bootstrap {params.bootstrap} \
+            --min-alternate-count {params.min_alternate_count} \
+            --min-alternate-fraction {params.min_alternate_fraction} \
+            --threads {threads} \
+            {params.optional} {params.flags} \
+            -o {params.outdir} >{log} 2>&1
+        """
+
+
+rule psass2_hypotheses:
+    """Compare the segregation hypotheses (Z, W and X) between the PSASS2 results of the two haplotypes. No sex system is called."""
+    input:
+        summaries=expand(rules.psass2.output.summary, hap=["hap1", "hap2"]),
+        windows=expand(rules.psass2.output.windows, hap=["hap1", "hap2"]),
+        snps=expand(rules.psass2.output.pool_specific_snps, hap=["hap1", "hap2"]),
+    output:
+        by_contig=OUTDIR + "/psass2/hypotheses/hypotheses_by_contig.tsv",
+        windows=OUTDIR + "/psass2/hypotheses/hypothesis_windows.tsv",
+        figure=OUTDIR + "/psass2/hypotheses/hypotheses.jpeg" if PSASS2_PLOT else [],
+        figure_data=OUTDIR + "/psass2/hypotheses/hypotheses.rds" if PSASS2_PLOT else [],
+    log:
+        LOGDIR + "/psass2_hypotheses/hypotheses.log",
+    benchmark:
+        BENCHDIR + "/psass2_hypotheses/hypotheses.tsv",
+    conda:
+        "../envs/psass2.yaml"
+    threads: 1
+    params:
+        hap1=lambda wildcards, input: os.path.dirname(input.summaries[0]),
+        hap2=lambda wildcards, input: os.path.dirname(input.summaries[1]),
+        outdir=lambda wildcards, output: os.path.dirname(output.by_contig),
+        window_size=lookup(within=config, dpath="psass2/hypotheses/window_size"),
+        step=lookup(within=config, dpath="psass2/hypotheses/step"),
+        min_contig_length=lookup(
+            within=config, dpath="psass2/hypotheses/min_contig_length"
+        ),
+        no_plot="" if PSASS2_PLOT else "--no-plot",
+    message:
+        """--- Comparing the segregation hypotheses of the two haplotypes."""
+    shell:
+        # the PSASS2 package installs its command as pypsass-hypotheses
+        """
+        pypsass-hypotheses \
+            --hap1 {params.hap1} --hap2 {params.hap2} \
+            --window-size {params.window_size} \
+            --step {params.step} \
+            --min-contig-length {params.min_contig_length} \
+            {params.no_plot} \
             -o {params.outdir} >{log} 2>&1
         """

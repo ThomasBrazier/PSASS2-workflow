@@ -61,6 +61,7 @@ rule all:
         ),
         expand(OUTDIR + "/callability/{hap}.non_callable.bed", hap=HAPLOTYPES),
         expand(OUTDIR + "/variant_calling/{hap}.vcf.gz", hap=HAPLOTYPES),
-        # PSASS2 temporarily deactivated:
-        # expand(OUTDIR + "/psass2/{hap}/windows.tsv", hap=HAPLOTYPES),
-        # expand(OUTDIR + "/psass2/{hap}/dashboard.html", hap=HAPLOTYPES) if PSASS2_PLOT else [],
+        expand(OUTDIR + "/psass2/{hap}/windows.tsv", hap=HAPLOTYPES),
+        expand(OUTDIR + "/psass2/{hap}/dashboard.html", hap=HAPLOTYPES) if PSASS2_PLOT else [],
+        # the comparison needs the results of both haplotypes
+        OUTDIR + "/psass2/hypotheses/hypotheses_by_contig.tsv" if len(HAPLOTYPES) == 2 else [],

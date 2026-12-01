@@ -95,3 +95,6 @@ set-resources:
   psass2:
     mem_mb: 16000 * attempt
     runtime: 1440 * attempt
+  psass2_hypotheses:
+    mem_mb: 4000 * attempt
+    runtime: 120 * attempt

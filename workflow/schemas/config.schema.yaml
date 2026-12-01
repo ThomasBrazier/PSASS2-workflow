@@ -157,10 +157,15 @@ properties:
         maximum: 255
         description: minimum mapping quality of the reads used for depth and mapping quality
         default: 20
-      strict_biallelic:
+      biallelic_snps:
         type: boolean
         description: keep only SNPs with exactly one ALT allele
         default: false
+      indel_size_weight:
+        type: string
+        enum: ["off", "on"]
+        description: whether a pool-specific indel counts as many sites as its size in bp
+        default: "off"
       freq_het:
         type: number
         minimum: 0
@@ -168,10 +173,11 @@ properties:
         description: frequency of an allele in the pool that carries it heterozygously
         default: 0.5
       range_het:
-        type: number
+        type: [number, string]
         minimum: 0
         maximum: 1
-        description: allowed deviation from freq_het
+        pattern: "^[0-9.]+,[0-9.]+$"
+        description: allowed deviation from freq_het, or the frequency interval itself as "MIN,MAX"
         default: 0.15
       freq_hom:
         type: number
@@ -180,20 +186,108 @@ properties:
         description: frequency of that allele in the other pool
         default: 1
       range_hom:
-        type: number
+        type: [number, string]
         minimum: 0
         maximum: 1
-        description: allowed deviation from freq_hom
+        pattern: "^[0-9.]+,[0-9.]+$"
+        description: allowed deviation from freq_hom, or the frequency interval itself as "MIN,MAX"
         default: 0.05
+      sfs_samples:
+        type: integer
+        minimum: 2
+        description: reads each site is projected to for the site frequency spectra
+        default: 30
+      pool_size_female:
+        type: [integer, "null"]
+        minimum: 1
+        description: diploid individuals in the female pool, if known
+        default: null
+      pool_size_male:
+        type: [integer, "null"]
+        minimum: 1
+        description: diploid individuals in the male pool, if known
+        default: null
+      sequencing_error:
+        type: number
+        exclusiveMinimum: 0
+        exclusiveMaximum: 0.5
+        description: probability that a read shows the other allele
+        default: 0.001
+      sex_model:
+        type: string
+        enum: ["off", "auto", "xy", "zw", "both"]
+        description: sex-linkage models to fit
+        default: "auto"
+      sex_likelihood:
+        type: string
+        enum: ["auto", "betabinomial", "exact"]
+        description: likelihood of the pool allele counts
+        default: "auto"
+      overdispersion:
+        type: [number, string]
+        minimum: 0
+        maximum: 0.5
+        pattern: "^estimate$"
+        description: over-dispersion of the read counts, a number or "estimate"
+        default: "estimate"
+      estimate_error:
+        type: boolean
+        description: fit the sequencing error (experimental)
+        default: false
+      min_minor_reads:
+        type: integer
+        minimum: 1
+        description: reads of the minor allele over both pools for a site to enter the model
+        default: 2
+      min_model_sites:
+        type: integer
+        minimum: 1
+        description: sites a window needs for a frequency posterior
+        default: 5
+      posterior_threshold:
+        type: number
+        minimum: 0.5
+        maximum: 1
+        description: posterior above which a window is called
+        default: 0.5
+      bootstrap:
+        type: integer
+        minimum: 0
+        description: parametric bootstrap replicates under the null model
+        default: 0
+      sex_min_block:
+        type: [integer, "null"]
+        minimum: 1
+        description: bp that consecutive windows must span to infer the sex system, or null for twice window_size
+        default: null
       figure_contigs:
         type: integer
         minimum: 0
         description: number of contigs with their own figure, or 0 for none
-        default: 10
+        default: 20
       plot:
         type: boolean
         description: draw the figures and the dashboard, which needs R
         default: true
+      hypotheses:
+        type: object
+        default: {}
+        properties:
+          window_size:
+            type: integer
+            minimum: 1
+            description: size in bases of the windows of the SNP counts
+            default: 10000
+          step:
+            type: integer
+            minimum: 1
+            description: distance in bases between window starts, which must not exceed window_size
+            default: 1000
+          min_contig_length:
+            type: integer
+            minimum: 0
+            description: leave out shorter contigs, or 0 for all of them
+            default: 0
 
 required:
   - sample_name
